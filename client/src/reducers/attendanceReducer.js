@@ -1,14 +1,20 @@
 export const initialAttendanceState = {
-  due: [], dismissed: [], saving: false, error: '',
+  due: [], dismissed: [], snoozedUntil: {}, saving: false, error: '',
 };
 
 // El reducer gestiona la cola de avisos de asistencia, sin estados dispersos.
 export function attendanceReducer(state, action) {
   switch (action.type) {
-    case 'SYNC':
-      return { ...state, due: action.due, error: '' };
+    case 'SYNC': {
+      const live = new Set(action.due.map((item) => item.noticeKey));
+      const dismissed = state.dismissed.filter((key) => live.has(key) && (state.snoozedUntil[key] || 0) > (action.now ?? 0));
+      const snoozedUntil = Object.fromEntries(dismissed.map((key) => [key, state.snoozedUntil[key]]));
+      return { ...state, due: action.due, dismissed, snoozedUntil };
+    }
     case 'DISMISS':
-      return { ...state, dismissed: [...state.dismissed, action.id], error: '' };
+      return { ...state, dismissed: [...new Set([...state.dismissed, action.id])], snoozedUntil: { ...state.snoozedUntil, [action.id]: action.until ?? Number.MAX_SAFE_INTEGER }, error: '' };
+    case 'REARM':
+      return { ...state, dismissed: [], snoozedUntil: {}, error: '' };
     case 'START':
       return { ...state, saving: true, error: '' };
     case 'DONE':

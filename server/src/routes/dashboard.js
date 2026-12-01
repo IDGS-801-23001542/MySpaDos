@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { col } from '../lib/db.js';
 import { route, assert, publicRecord } from '../lib/http.js';
 import { requireEmployee } from '../lib/security.js';
-import { reconcileExpiredReservations } from '../lib/attendance.js';
+import { reconcileExpiredReservations, overdueAttendanceFilter } from '../lib/attendance.js';
 import { spaInstant } from '../lib/time.js';
 import { spaDayISO, plusDays, attendanceCounts, nextSevenDays, futureReservationsFilter } from '../lib/dashboardAnalytics.js';
 
@@ -48,7 +48,7 @@ router.get('/', route(async (req, res) => {
       .sort({ date: 1, start: 1, id: 1 }).limit(10).toArray(),
     col('reservations').find({ ...scope, date: { $gte: today, $lte: lastDay }, status: { $in: ['PENDIENTE', 'ATENDIDA'] } })
       .project({ date: 1, status: 1 }).toArray(),
-    col('reservations').countDocuments({ ...scope, status: 'PENDIENTE', endAt: { $lte: now } }),
+    col('reservations').countDocuments({ ...scope, ...overdueAttendanceFilter(now) }),
     isAdmin ? col('products').countDocuments({ status: 'ACTIVO', trackStock: { $ne: false },
       $expr: { $lte: [{ $ifNull: ['$stock', 0] }, { $ifNull: ['$minStock', 0] }] } }) : Promise.resolve(null),
     isAdmin ? Promise.resolve(null) : col('branches').findOne({ id: employee.branchId }),

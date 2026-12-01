@@ -1,0 +1,96 @@
+/* MySpa2 V4 · mejora editorial y accesibilidad. Cargada después de los estilos existentes. */
+:root { color: #283b30; font-size: 18px; }
+:focus-visible { outline: 3px solid #a2783f; outline-offset: 3px; }
+.top-announcement { min-height: 34px; height: auto; padding: 6px 12px; text-align: center; font-size: 13px; line-height: 1.4; }
+.myspa-header .header-links a { font-size: 17px; }
+.myspa-drawer .sidebar-link { font-size: 17px; line-height: 1.4; }
+.sidebar-person strong { font-size: 18px; }
+.sidebar-person small, .myspa-logout { font-size: 16px; }
+.site-footer { font-size: 15px; flex-wrap: wrap; gap: 12px; }
+/* Se conserva el hero, el carrusel y las fotografías originales. */
+.landing .hero-copy > p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.65; max-width: 58ch; }
+.landing .hero-kicker, .landing .hero-mini, .landing .hero-cta > span { font-size: 15px; }
+.landing .section-heading { max-width: 780px; }
+.landing .section-heading h2, .landing .section-title-row h2 { font-size: clamp(34px, 4vw, 50px); line-height: 1.15; }
+.landing .section-heading p, .landing .section-title-row p, .landing .editorial-copy p { font-size: 19px; line-height: 1.65; color: #3d5445; }
+.landing .section .eyebrow, .landing .editorial-copy .eyebrow { font-size: 14px; }
+.landing .button, .landing .text-link { font-size: 17px; }
+.landing .benefit-grid { gap: 20px; }
+.landing .benefit-card { background: #e1ebdf; border: 1px solid #a8bda9; padding: clamp(22px, 3vw, 34px); border-radius: 25px; box-shadow: 0 12px 25px #2c4f3a15; }
+.landing .benefit-card:nth-child(2) { background: #f0e2c9; border-color: #d3bfa0; }
+.landing .benefit-card:nth-child(3) { background: #e9ded8; border-color: #cbb5ad; }
+.landing .benefit-icon { width: 62px; height: 62px; background: #315943; color: #fff; box-shadow: 0 5px 12px #294b3523; }
+.landing .benefit-card:nth-child(2) .benefit-icon { background: #785d36; }
+.landing .benefit-card:nth-child(3) .benefit-icon { background: #805d57; }
+.landing .benefit-card h3 { font-size: clamp(26px, 2.4vw, 32px); line-height: 1.2; margin-top: 21px; color: #254b37; }
+.landing .benefit-card p { font-size: 18px; line-height: 1.65; color: #344a3b; }
+.landing .treatment-preview-grid { gap: 20px; }
+.landing .treatment-preview { grid-template-columns: minmax(145px, 34%) minmax(0, 1fr); min-height: 185px; border-radius: 24px; background: #fffcf5; border: 1px solid #bfcbb8; box-shadow: 0 10px 24px #354e3c15; overflow: hidden; }
+.landing .treatment-preview-copy { padding: 23px; min-width: 0; }
+.landing .treatment-preview-image { height: 100%; min-height: 185px; }
+.landing .treatment-preview-image img { width: 100%; height: 100%; object-fit: cover; }
+.landing .treatment-preview h3 { font-size: clamp(24px, 2.2vw, 30px); line-height: 1.2; color: #244635; }
+.landing .treatment-preview p { font-size: 18px; line-height: 1.6; color: #3d5445; display: block; overflow: visible; -webkit-line-clamp: unset; }
+.landing .treatment-preview .treatment-number { font-size: 13px; color: #fff; background: #315943; }
+.landing .room-card, .view-page .room-card { border: 1px solid #b0c2af; background: #fffdf7; box-shadow: 0 13px 27px #304e3d17; }
+.landing .room-card-body h3, .view-page .room-card-body h3 { font-size: clamp(25px, 2.3vw, 32px); line-height: 1.2; }
+.landing .room-card-body p, .view-page .room-card-body p { font-size: 18px; line-height: 1.55; color: #3c5444; display: block; overflow: visible; -webkit-line-clamp: unset; }
+.landing .room-card-overline, .view-page .room-card-overline { font-size: 14px; }
+/* Campos y tipografía operativa: más grandes sin cambiar la estructura. */
+.staff-view, .view-page, .auth-layout, .modal { font-size: 18px; line-height: 1.6; }
+.page-header { align-items: flex-start; flex-wrap: wrap; }
+.page-header h1 { font-size: clamp(38px, 4vw, 56px); line-height: 1.1; }
+.page-header p { font-size: 18px; line-height: 1.6; }
+.page-header .eyebrow, .modal .eyebrow, .auth-layout .eyebrow, .booking-panel .eyebrow, .staff-view .eyebrow, .view-page .eyebrow { font-size: 14px; letter-spacing: .095em; }
+.staff-view .button, .view-page .button, .auth-layout .button, .modal .button, .pwa-notice .button { font-size: 17px; min-height: 50px; white-space: normal; text-align: center; }
+.field-label { font-size: 17px; line-height: 1.4; }
+.field-hint, .field-error { font-size: 15px; color: #435e4b; }
+.field-error { color: #9c323a; }
+input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: 18px; min-height: 54px; border-color: #829f87; }
+input::placeholder, textarea::placeholder { color: #586c5f; }
+.alert, .empty-state p, .loading, .form-end, .auth-subtitle, .auth-switch { font-size: 17px; }
+.status { font-size: 14px; line-height: 1.35; white-space: normal; }
+.staff-view .muted, .view-page .muted, .modal .muted { color: #455d4c; }
+.auth-card h1 { font-size: clamp(36px, 4vw, 48px); }
+.auth-brand .brand-symbol { background: #e1ebdf; border-color: #a7bda8; }
+.auth-card .field, .booking-panel .field { background: #f8f3e7; border-color: #c2cdbb; }
+.booking-panel { background: linear-gradient(160deg,#fffdf7,#e2ebdf); border-color: #90aa94; box-shadow: 0 18px 45px #31594326; }
+.booking-panel h2 { font-size: clamp(32px, 3.3vw, 42px); line-height: 1.15; }
+.booking-panel > p, .booking-help, .room-detail-copy p, .room-detail-facts span, .guest-details-intro p, .guest-treatment-choice, .guest-prefs-note { font-size: 18px; line-height: 1.55; }
+.booking-panel .guest-card { border-color: #9bb49e; background: #f0f6eb; }
+.room-detail-copy { border-color: #a9bda9; }
+.staff-view .table-shell .data-table tbody { grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
+.staff-view .table-shell .data-table td { font-size: 17px; }
+.staff-view .table-shell .data-table td strong { font-size: 18px; }
+.staff-view .table-shell .data-table td:first-child strong { font-size: 23px; }
+.staff-view .table-shell .data-table td::before { font-size: 13px; color: #415b47; }
+.staff-view .table-shell .data-table td:first-child::before { color: #fff; }
+.staff-view .table-shell .data-table td small, .table-meta, .history-count { font-size: 15px; }
+.service-title-row h3 { font-size: 30px; }
+.service-title-row p, .service-line li, .reservation-meta, .service-guide span, .service-expand summary, .account-hello p, .tab { font-size: 17px; }
+.service-total > span, .history-heading p, .overview-more { font-size: 16px; }
+.history-service-card { border-color: #a8bfaa !important; }
+.attendance-booking-info { font-size: 18px; border-color: #95ae98; }
+.attendance-queue-count { font-size: 16px; font-weight: 700; color: #315943; }
+.overview-page .overview-metric-top span, .overview-page .overview-metric small, .overview-page .overview-appointment-info span, .overview-page .overview-appointment-info small, .overview-page .overview-section-heading p, .overview-page .overview-section-heading .text-link, .overview-page .overview-bottom-stats span { font-size: 16px; }
+.overview-page .overview-appointment-info strong, .overview-page .overview-appointment-time strong { font-size: 18px; }
+.overview-page .overview-metric-sage { background: #dae9da; }
+.overview-page .overview-metric-sand { background: #eee0c6; }
+.overview-page .overview-metric-pearl { background: #dbe9e7; }
+.overview-page .overview-metric-rose { background: #ead9d4; }
+@media (max-width: 900px) { .landing .benefit-grid { grid-template-columns: 1fr; } .landing .treatment-preview-grid { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .myspa-header .header-links a { font-size: 15px; }
+  .top-announcement { font-size: 11px; }
+  .landing .hero-copy > p { font-size: 18px; }
+  .landing .treatment-preview { display: grid; grid-template-columns: minmax(100px, 35%) minmax(0,1fr); min-height: 165px; }
+  .landing .treatment-preview-image { min-height: 165px; height: 100%; aspect-ratio: auto; }
+  .landing .treatment-preview-copy { padding: 15px; }
+  .landing .treatment-preview h3 { font-size: 23px; }
+  .landing .treatment-preview p { font-size: 17px; }
+  .booking-panel { position: static; }
+  .staff-view .page-header { padding: 20px; }
+  .page-actions { max-width: 100%; }
+  .staff-view .button, .view-page .button, .modal .button { min-width: 0; }
+}
+@media (max-width: 390px) { .landing .treatment-preview { grid-template-columns: minmax(0,1fr); } .landing .treatment-preview-image { aspect-ratio: 16/9; height: auto; min-height: 0; } }

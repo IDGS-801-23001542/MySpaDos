@@ -5,7 +5,7 @@ import { col, nextId } from '../lib/db.js';
 import { assert, HttpError, idParam, publicRecord, route, searchRegex, validate } from '../lib/http.js';
 import { requireUser, assertSameBranch, isStaff } from '../lib/security.js';
 import { notifyBooking } from '../lib/mailer.js';
-import { reconcileExpiredReservations } from '../lib/attendance.js';
+import { reconcileExpiredReservations, attendanceReviewFilter, canReviewAttendance, dueAttendanceFilter } from '../lib/attendance.js';
 
 const router = Router();
 router.use(requireUser);
@@ -68,7 +68,7 @@ async function bookingDetails(booking) {
 }
 
 router.get('/', route(async (req, res) => {
-  await reconcileExpiredReservations(); // Incluye las citas viejas del dataset de prueba.
+  await reconcileExpiredReservations(); // Libera horarios vencidos sin cerrar la asistencia.
   const filter = {};
   if (req.user.role === 'CLIENTE') {
     const client = await clientProfile(req);
@@ -86,6 +86,24 @@ router.get('/', route(async (req, res) => {
     .limit(300)
     .toArray();
 
+  res.json({ data: await enrichBookings(reservations) });
+}));
+
+// Cola independiente del límite de 300 y sin filtro de fecha mínima.
+router.get('/attendance-due', route(async (req, res) => {
+  assert(isStaff(req.user), 403, 'Acceso exclusivo para personal');
+  const employee = await employeeProfile(req);
+  assert(employee, 403, 'Cuenta de empleado inactiva');
+  if (req.user.role !== 'ADMIN') assert(Number.isSafeInteger(employee.branchId), 403, 'Sucursal inválida');
+  const scope = req.user.role === 'ADMIN' ? {} : { branchId: employee.branchId };
+  const now = new Date();
+  const records = await col('reservations').find({ ...scope, ...dueAttendanceFilter(now) })
+    .sort({ startAt: 1, id: 1 }).toArray();
+  const data = await enrichBookings(records);
+  res.json({ data: data.map(item => ({ ...item, finished: Boolean(item.endAt && new Date(item.endAt) <= now) })) });
+}));
+
+async function enrichBookings(reservations) {
   // Batch related records instead of issuing four queries for every row.
   const ids = (key) => [...new Set(reservations.map((booking) => booking[key]))];
   const [clients, rooms, branches, schedules] = await Promise.all([
@@ -99,7 +117,7 @@ router.get('/', route(async (req, res) => {
   const byRoom = asMap(rooms);
   const byBranch = asMap(branches);
   const bySchedule = asMap(schedules);
-  const data = reservations.map((booking) => {
+  return reservations.map((booking) => {
     const client = byClient.get(booking.clientId);
     const schedule = bySchedule.get(booking.scheduleId);
     return {
@@ -112,8 +130,7 @@ router.get('/', route(async (req, res) => {
         : `${booking.start} – ${booking.end}`,
     };
   });
-  res.json({ data });
-}));
+}
 
 router.post('/', route(async (req, res) => {
   const input = validate(bookingSchema, req.body);
@@ -232,14 +249,14 @@ router.post('/:id/no-show', route(async (req, res) => {
   const booking = await col('reservations').findOne({ id });
   assert(booking, 404, 'Reservación no encontrada');
   assertSameBranch(await employeeProfile(req), booking.branchId, req.user);
-  assert(booking.status === 'PENDIENTE', 409, 'La reservación ya fue resuelta');
+  assert(canReviewAttendance(booking), 409, 'La reservación ya fue resuelta');
   assert(booking.endAt && new Date(booking.endAt) <= new Date(), 409,
     'Debes esperar a que termine el horario para marcar la ausencia');
   assert(!await col('services').findOne({ reservationId: id }), 409,
     'Esta reservación ya tiene un servicio registrado');
   const now = new Date();
   const result = await col('reservations').findOneAndUpdate(
-    { id, status: 'PENDIENTE', endAt: { $lte: now } },
+    { id, ...attendanceReviewFilter(), endAt: { $lte: now } },
     { $set: { status: 'NO_ASISTIO', blocksSlot: false,
       attendanceDecision: 'MANUAL', attendanceMarkedAt: now,
       attendanceByUserId: req.user.id, updatedAt: now } },

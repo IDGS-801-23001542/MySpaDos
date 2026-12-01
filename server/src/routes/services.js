@@ -5,7 +5,7 @@ import { assert, HttpError, idParam, publicRecord, route, validate } from '../li
 import { requireUser, assertSameBranch, isStaff } from '../lib/security.js';
 import { productCost, sumCosts } from '../lib/costs.js';
 import { inventoryDeltas } from '../lib/inventory.js';
-import { reconcileExpiredReservations } from '../lib/attendance.js';
+import { reconcileExpiredReservations, attendanceReviewFilter, canReviewAttendance } from '../lib/attendance.js';
 import { servicePersonnel } from '../lib/servicePersonnel.js';
 import { serviceHistoryFilter, serviceHistoryPage } from '../lib/serviceHistory.js';
 
@@ -153,7 +153,7 @@ router.post('/', route(async (req, res) => {
   const booking = await col('reservations').findOne({ id: input.reservationId });
   assert(booking, 404, 'Reservación no encontrada');
   assertSameBranch(await employeeProfile(req), booking.branchId, req.user);
-  assert(booking.status === 'PENDIENTE', 409, 'La reservación no está pendiente');
+  assert(canReviewAttendance(booking), 409, 'La reservación no está pendiente de revisión');
   const detail = await assembleService(input, booking);
   const [client, room] = await Promise.all([
     col('clients').findOne({ id: booking.clientId }),
@@ -170,8 +170,9 @@ router.post('/', route(async (req, res) => {
   try {
     await inTransaction(async (session) => {
       const claim = await col('reservations').updateOne(
-        { id: booking.id, status: 'PENDIENTE' },
-        { $set: { status: 'ATENDIDA', updatedAt: new Date() } },
+        { id: booking.id, ...attendanceReviewFilter() },
+        { $set: { status: 'ATENDIDA', updatedAt: new Date(),
+          attendanceDecision: 'MANUAL', attendanceMarkedAt: new Date(), attendanceByUserId: req.user.id } },
         { session },
       );
       assert(claim.modifiedCount === 1, 409, 'La reservación ya fue atendida o cancelada');

@@ -15,6 +15,7 @@ import reservations from './routes/reservations.js';
 import services from './routes/services.js';
 import media from './routes/media.js';
 import dashboard from './routes/dashboard.js';
+import audit from './routes/audit.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -51,6 +52,7 @@ app.use('/api/reservations', reservations);
 app.use('/api/services', services);
 app.use('/api/media', media);
 app.use('/api/dashboard', dashboard);
+app.use('/api/audit', audit);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 app.use(express.static(root));
@@ -69,14 +71,14 @@ app.use((error, _req, res, _next) => {
 try {
   await connectDatabase();
   await ensureIndexes();
-  // Reconciliar al iniciar y periódicamente: no depende de que alguien abra la web.
+  // Liberar horarios vencidos sin cerrar la revisión de asistencia.
   await reconcileExpiredReservations();
   const attendanceTimer = setInterval(() => {
     reconcileExpiredReservations().catch((error) => console.error('[Asistencia]', error));
   }, 60_000);
   attendanceTimer.unref?.();
   app.listen(config.port, () => {
-    console.log(`[MySpa2] API lista en http://127.0.0.1:${config.port} (Atlas: ${config.databaseName}, no-show: ${NO_SHOW_GRACE_MINUTES} min)`);
+    console.log(`[MySpa2] API lista en http://127.0.0.1:${config.port} (Atlas: ${config.databaseName}, liberación de horario: ${NO_SHOW_GRACE_MINUTES} min)`);
   });
 } catch (error) {
   console.error('[MySpa2] No se pudo iniciar:', error.message);

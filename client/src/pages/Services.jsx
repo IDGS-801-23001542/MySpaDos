@@ -52,13 +52,14 @@ export default function ServicesPage() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const suggestedFor = useRef(null);
+  const dateSuggestedFor = useRef(null);
 
   async function load() {
     setHistoryRefresh((value) => value + 1);
     setListLoading(true); setListError('');
     try {
-      const allReservations = await api('/reservations?status=PENDIENTE');
-      setReservations(allReservations);
+      const [allReservations, due] = await Promise.all([api('/reservations?status=PENDIENTE'), api('/reservations/attendance-due')]);
+      setReservations([...new Map([...due, ...allReservations].map((r) => [r.id, r])).values()]);
     } catch (e) { setListError(e.message); }
     finally { setListLoading(false); }
   }
@@ -88,12 +89,12 @@ export default function ServicesPage() {
   const contextMatches = reservationContext?.booking?.id === reservationId;
   const selectedBooking = contextMatches ? reservationContext.booking : null;
   const myEmployees = contextMatches ? reservationContext.employees : [];
-  const availableReservations = reservations.filter((r) => r.status === 'PENDIENTE');
+  const availableReservations = reservations.filter((r) => r.status === 'PENDIENTE' || (r.status === 'NO_ASISTIO' && r.attendanceDecision === 'AUTOMATICA'));
 
   useEffect(() => {
     const id = Number(searchParams.get('reservacion'));
     if (!Number.isSafeInteger(id) || id <= 0) return;
-    suggestedFor.current = null;
+    suggestedFor.current = null; dateSuggestedFor.current = null;
     setEdit('new'); setError(''); setReservationContext(null);
     setForm({ ...base, reservationId: id, dateTime: localDateTimeInput(), treatments: [newLine()] });
     setSearchParams({}, { replace: true });
@@ -107,8 +108,11 @@ export default function ServicesPage() {
     api(`/services/reservation/${reservationId}`).then((data) => {
       if (!active) return;
       setReservationContext(data);
+      const suggestDate = edit === 'new' && dateSuggestedFor.current !== reservationId;
+      const serviceDate = data.booking?.startAt && new Date(data.booking.startAt) <= new Date() ? data.booking.startAt : new Date();
+      if (edit === 'new') dateSuggestedFor.current = reservationId;
       setForm((old) => Number(old.reservationId) !== reservationId ? old : {
-        ...old, employeeId: data.employees.some((e) => e.id === Number(old.employeeId)) ? old.employeeId : '',
+        ...old, ...(suggestDate ? { dateTime: localDateTimeInput(serviceDate) } : {}), employeeId: data.employees.some((e) => e.id === Number(old.employeeId)) ? old.employeeId : '',
       });
     }).catch((e) => { if (active) setContextError(e.message); })
       .finally(() => { if (active) setContextLoading(false); });
@@ -123,7 +127,7 @@ export default function ServicesPage() {
     });
   }, [edit, selectedBooking, catalogReady, treatments]);
 
-  const bookingUnavailable = edit === 'new' && selectedBooking && selectedBooking.status !== 'PENDIENTE';
+  const bookingUnavailable = edit === 'new' && selectedBooking && !(selectedBooking.status === 'PENDIENTE' || (selectedBooking.status === 'NO_ASISTIO' && selectedBooking.attendanceDecision === 'AUTOMATICA'));
   const employeeValid = myEmployees.some((employee) => employee.id === Number(form.employeeId));
   const canSave = catalogReady && treatments.length > 0 && products.length > 0 && contextMatches && !contextLoading && !contextError && !bookingUnavailable && employeeValid;
 
@@ -141,7 +145,7 @@ export default function ServicesPage() {
   }, [form.treatments, products, treatments]);
 
   function newService() {
-    suggestedFor.current = null;
+    suggestedFor.current = null; dateSuggestedFor.current = null;
     setEdit('new'); setError('');
     setReservationContext(null);
     setForm({ ...base,
@@ -227,7 +231,7 @@ export default function ServicesPage() {
         <section className="service-form-step">
           <div className="form-step-heading"><span>01</span><div><h3>Datos de la cita</h3><p>Confirma la sala, el horario y el personal responsable.</p></div></div>
           <Field label="Reservación asociada" hint="El personal se carga según la sucursal de esta cita."><select required value={form.reservationId} disabled={edit !== 'new'} onChange={(e) => {
-            suggestedFor.current = null;
+            suggestedFor.current = null; dateSuggestedFor.current = null;
             setReservationContext(null); setContextError(''); setError('');
             setForm({ ...form, reservationId: e.target.value, employeeId: '', treatments: [newLine()] });
           }}><option value="">{listLoading ? 'Cargando reservaciones…' : 'Elige una reservación pendiente'}</option>
@@ -242,6 +246,7 @@ export default function ServicesPage() {
             <div><span>Fecha</span><strong>{shortDate(selectedBooking.date)}</strong></div>
             <div><span>Horario</span><strong>{selectedBooking.scheduleText}</strong></div>
           </div>}
+          {selectedBooking?.attendanceDecision === 'AUTOMATICA' && edit === 'new' && <Alert type="success">Cita marcada automáticamente como ausencia por una versión anterior. Guarda el servicio solo si realmente se atendió.</Alert>}
           {bookingUnavailable && <Alert>Esta reservación ya no está pendiente. Selecciona otra para registrar un servicio.</Alert>}
           {contextError && <div><Alert>No fue posible consultar la cita y su personal: {contextError}</Alert><button type="button" className="button button-outline" onClick={() => setContextAttempt((n) => n + 1)}>Reintentar consulta</button></div>}
           <div className="form-grid">
@@ -251,7 +256,7 @@ export default function ServicesPage() {
                 {myEmployees.map((e) => <option key={e.id} value={e.id}>{[e.name, e.lastName, e.secondLastName].filter(Boolean).join(' ')} · {e.position}</option>)}
               </select>
             </Field>
-            <Field label="Fecha y hora del servicio"><input required type="datetime-local" value={form.dateTime} onChange={(e) => setForm({ ...form, dateTime: e.target.value })} /></Field>
+            <Field label="Fecha y hora del servicio" hint="Comprueba la fecha real de la atención, especialmente si la cita es antigua."><input required type="datetime-local" value={form.dateTime} onChange={(e) => setForm({ ...form, dateTime: e.target.value })} /></Field>
           </div>
           {contextMatches && !contextLoading && !myEmployees.length && <div className="service-no-employees" role="status">
             <strong>No hay empleados activos en {selectedBooking.branchName}.</strong><p>El servicio debe quedar asociado a quien realmente atendió en esa sucursal.</p>

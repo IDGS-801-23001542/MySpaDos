@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  CalendarDays, ClipboardList, DoorOpen, Home, Leaf, LayoutDashboard,
+  BarChart3, CalendarDays, ClipboardList, DoorOpen, Home, Leaf, LayoutDashboard,
   LogIn, LogOut, Menu, Package, Scissors, Settings2, Sparkles, UserRound,
   Users, X,
 } from 'lucide-react';
@@ -13,6 +13,7 @@ import { AttendancePrompt } from './AttendancePrompt.jsx';
 
 const adminLinks = [
   { label: 'Vista general', to: '/personal', icon: LayoutDashboard },
+  { label: 'Auditoría y estadísticas', to: '/personal/auditoria', icon: BarChart3 },
   { label: 'Reservaciones', to: '/personal/reservaciones', icon: CalendarDays },
   { label: 'Servicios', to: '/personal/servicios', icon: ClipboardList },
   { label: 'Empleados y administradores', to: '/personal/empleados', icon: Users },

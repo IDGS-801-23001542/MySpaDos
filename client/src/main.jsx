@@ -20,9 +20,12 @@ import StaffHome from './pages/StaffHome.jsx';
 import CatalogPage from './pages/Catalog.jsx';
 import BookingsPage from './pages/Bookings.jsx';
 import ServicesPage from './pages/Services.jsx';
+import AuditPage from './pages/Audit.jsx';
 
 import './styles/main.css';
 import './styles/navigation.css';
+import './styles/polish.css';
+import './styles/audit.css';
 
 function Protected({ role, children }) {
   const { identity, loading } = useAuth();
@@ -125,6 +128,8 @@ function App() {
                 </Protected>
               }
             />
+
+            <Route path="personal/auditoria" element={<Protected role="ADMIN"><AuditPage /></Protected>} />
 
             {[
               ['empleados', 'employees'],
