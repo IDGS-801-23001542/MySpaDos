@@ -75,3 +75,12 @@ export function localDateTimeInput(value = new Date()) {
 export function publicRoomPhoto(url) {
   return /^\/api\/media\/[a-f0-9]{24}$/i.test(url || '') ? `${url}?public=1` : url;
 }
+
+// Only local room artwork and explicitly public uploaded photos can be read offline.
+export function roomPhotoSource(url, online) {
+  if (!url) return null;
+  const source = publicRoomPhoto(url);
+  if (online || /^\/rooms\/[^/?#]+\.webp$/.test(source) ||
+      /^\/api\/media\/[a-f0-9]{24}\?public=1$/i.test(source)) return source;
+  return null;
+}

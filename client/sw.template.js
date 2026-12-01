@@ -58,13 +58,15 @@ function isPublicRoomPhoto(url) {
 }
 
 async function cachedRoomPhoto(request) {
-  const cache = await caches.open(ROOM_PHOTO_CACHE);
+  // CacheStorage may be unavailable or full; online photos must still display.
+  const cache = await caches.open(ROOM_PHOTO_CACHE).catch(() => null);
   let response;
   try {
     response = await fetch(request, { credentials: 'omit', cache: 'no-store' });
   } catch {
-    return (await cache.match(request)) || Response.error();
+    return (await cache?.match(request).catch(() => null)) || Response.error();
   }
+  if (!cache) return response;
   const policy = response.headers.get('Cache-Control') || '';
   const mime = response.headers.get('Content-Type') || '';
   if (response.ok && response.type === 'basic' && /\bpublic\b/i.test(policy) &&

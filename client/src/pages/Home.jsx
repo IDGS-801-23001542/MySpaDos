@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarCheck2, DoorOpen, Heart, Hourglass, Leaf, MapPin, ShieldCheck, Sparkles, Waves } from 'lucide-react';
-import { api, publicRoomPhoto } from '../lib.js';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarCheck2, Heart, Hourglass, Leaf, MapPin, ShieldCheck, Sparkles, Waves } from 'lucide-react';
+import { api } from '../lib.js';
+import { useOnlineStatus } from '../hooks/useOnlineStatus.js';
+import RoomArtwork from '../components/RoomArtwork.jsx';
 import { Empty, StatusBadge } from '../components/UI.jsx';
 import BrandFlower from '../components/BrandFlower.jsx';
 
@@ -24,6 +26,7 @@ function ritualKey(name) {
 }
 
 export default function HomePage() {
+  const online = useOnlineStatus();
   const [rooms, setRooms] = useState([]);
   const [treatments, setTreatments] = useState([]);
   const [activeRoom, setActiveRoom] = useState(0);
@@ -118,11 +121,7 @@ export default function HomePage() {
                   className={`room-card room-card-${i % 4}`}
                 >
                   <div className="room-card-image">
-                    {room.photoUrl ? (
-                      <img src={publicRoomPhoto(room.photoUrl)} alt={room.name} />
-                    ) : (
-                      <div className="room-illustration"><DoorOpen size={70} strokeWidth={0.9} /></div>
-                    )}
+                    <RoomArtwork room={room} online={online} eager />
                     <span className="room-card-overline"><MapPin size={14} />{room.branchName}</span>
                   </div>
                   <div className="room-card-body">

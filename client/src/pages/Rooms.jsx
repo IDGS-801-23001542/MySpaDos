@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowUpRight, CalendarDays, Clock3, DoorOpen,
+  ArrowLeft, ArrowUpRight, CalendarDays, Clock3,
   MapPin, Search, ShieldCheck, WifiOff,
 } from 'lucide-react';
 import { api, localDateISO } from '../lib.js';
@@ -11,18 +11,7 @@ import { useDebounce } from '../hooks/useDebounce.js';
 import BookingGuests, { initialGuests, resizeGuests } from '../components/BookingGuests.jsx';
 import { Alert, Brand, Empty, Field, PageHeader, PrimaryButton, Spinner } from '../components/UI.jsx';
 
-function RoomArtwork({ room, online, large = false }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [room.photoUrl, online]);
-  const local = /^\/rooms\/[^/]+\.webp$/.test(room.photoUrl || '');
-  if (room.photoUrl && (online || local) && !failed) {
-    return <img src={room.photoUrl} alt={`Fotografía de ${room.name}`} loading={large ? 'eager' : 'lazy'}
-      onError={() => setFailed(true)} />;
-  }
-  return <div className="room-illustration" aria-label={`Imagen ilustrativa de ${room.name}`}>
-    <DoorOpen size={large ? 110 : 62} strokeWidth={1} />
-  </div>;
-}
+import RoomArtwork from '../components/RoomArtwork.jsx';
 
 export default function RoomsPage() {
   const online = useOnlineStatus();
