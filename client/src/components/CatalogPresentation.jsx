@@ -1,8 +1,9 @@
 import { ArrowRight, Clock3, DoorOpen, Eye, Leaf, MapPin, Package, Pencil, Plus, Trash2, Users, Mail, Phone, Building2 } from 'lucide-react';
+import { PersonDetails, BranchDetails } from './RefinedDetails.jsx';
 import { ProfileAvatar } from './ProfileAvatar.jsx';
 import RoomArtwork from './RoomArtwork.jsx';
 import { StatusBadge } from './UI.jsx';
-import { money, pretty, dateLabel } from '../lib.js';
+import { money, dateLabel } from '../lib.js';
 
 const people = resource => ['employees','clients'].includes(resource);
 const fullName = record => [record.name,record.lastName,record.secondLastName].filter(Boolean).join(' ');
@@ -41,18 +42,16 @@ export function CatalogCard({resource,record,branches,onView,onEdit,onRemove,onR
 }
 function DetailSection({title,rows}) { return <section className="lux-detail-section"><h3>{title}</h3><dl>{rows.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>; }
 export function CatalogDetails({resource,record:r,branches,products}) {
-  const person = people(resource);
-  const title = person ? fullName(r) : resource === 'schedules' ? `${r.start} – ${r.end}` : r.name;
-  const text = (label,key) => [label,show(r[key])];
-  const icon = resource === 'schedules' ? Clock3 : resource === 'rooms' ? DoorOpen : resource === 'branches' ? Building2 : resource === 'treatments' ? Leaf : Package;
+  if (people(resource)) return <PersonDetails resource={resource} record={r} branches={branches}/>;
+  if (resource === 'branches') return <BranchDetails record={r}/>;
+  const title = resource === 'schedules' ? `${r.start} – ${r.end}` : r.name;
+  const icon = resource === 'schedules' ? Clock3 : resource === 'rooms' ? DoorOpen : resource === 'treatments' ? Leaf : Package;
   const Icon = icon;
   const technical = [['Folio interno',r.id],['Identificador de cuenta',r.userId],['Identificador de sucursal',r.branchId],['Fecha de alta',r.createdAt],['Última actualización',r.updatedAt]].filter(([,v])=>v!=null).map(([l,v])=>[l,l.startsWith('Fecha')||l.startsWith('Última') ? (Number.isFinite(Date.parse(v))?dateLabel(v):show(v)) : show(v)]);
   return <div className="lux-detail">
     {resource === 'rooms' && <div className="lux-detail-photo"><RoomArtwork room={r} online={navigator.onLine} large/></div>}
-    <header className="lux-detail-hero">{person ? <ProfileAvatar className="lux-detail-avatar" photoUrl={r.photoUrl} name={title} iconSize={43}/> : <span className="lux-record-icon"><Icon size={28} strokeWidth={1.4}/></span>}<div><h3>{title}</h3><p>{resource === 'employees' ? show(r.position) : resource === 'clients' ? 'Cliente MySpa2' : resource === 'rooms' ? branchName(r,branches) : resource === 'products' ? show(r.brand) : resource === 'schedules' ? `${duration(r)} de atención` : resource === 'branches' ? [r.municipality,r.stateName].filter(Boolean).join(', ') : 'Ritual de bienestar'}</p></div>{r.status && <StatusBadge value={r.status}/>}</header>
-    {person && <><DetailSection title="Datos personales y contacto" rows={[['Género', r.gender ? pretty(r.gender) : 'Sin registrar'],text('RFC','rfc'),text('Correo electrónico','email'),text('Teléfono','phone'),text('Domicilio','address')]}/><DetailSection title={resource === 'employees' ? 'Información laboral y cuenta' : 'Información de la cuenta'} rows={[...(resource === 'employees' ? [['Sucursal',branchName(r,branches)],['Permisos de acceso',pretty(r.accessRole)],text('Número de empleado','employeeNumber')] : [text('Número de cliente','clientNumber')]),text('Nombre de usuario','username')]}/></>}
+    <header className="lux-detail-hero"><span className="lux-record-icon"><Icon size={28} strokeWidth={1.4}/></span><div><h3>{title}</h3><p>{resource === 'rooms' ? branchName(r,branches) : resource === 'products' ? show(r.brand) : resource === 'schedules' ? `${duration(r)} de atención` : 'Ritual de bienestar'}</p></div>{r.status && <StatusBadge value={r.status}/>}</header>
     {resource === 'products' && <><div className="lux-inventory-detail"><div className="lux-price"><strong>{money(r.usePrice)}</strong><span> por uso</span></div><Stock record={r}/></div></>}
-    {resource === 'branches' && <DetailSection title="Ubicación" rows={[text('Domicilio','address'),text('Municipio','municipality'),text('Estado','stateName'),text('Código postal','postalCode'),text('Latitud','latitude'),text('Longitud','longitude')]}/>}
     {resource === 'rooms' && <><DetailSection title="Características" rows={[["Capacidad",`${r.capacity || 1} persona(s)`]]}/><section className="lux-detail-section"><h3>Descripción</h3><p>{show(r.description)}</p></section></>}
     {resource === 'treatments' && <><section className="lux-detail-section"><h3>Descripción</h3><p>{show(r.description)}</p></section><section className="lux-detail-section"><h3>Productos sugeridos</h3>{r.defaultProducts?.length ? <ul className="lux-recipe-list">{r.defaultProducts.map((entry,i)=><li key={i}><span>{products.find(p=>String(p.id)===String(entry.productId))?.name || `Producto ${entry.productId}`}</span><strong>× {entry.quantity}</strong></li>)}</ul> : <p>Sin productos sugeridos.</p>}</section></>}
     {technical.length > 0 && <details className="lux-technical"><summary>Información de registro</summary><DetailSection title="Referencias administrativas" rows={technical}/></details>}

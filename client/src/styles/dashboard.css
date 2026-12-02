@@ -2,7 +2,7 @@
 .overview-page { --overview-green: #294e3b; }
 .overview-page .page-header { margin-bottom: 22px; }
 .overview-page .page-header p { max-width: 650px; }
-.overview-hero { background: #315943; border-radius: 26px; color: #fffaf0; padding: clamp(24px, 3.3vw, 44px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 290px); align-items: center; gap: 26px; overflow: hidden; position: relative; }
+.overview-hero { background:#284c3a; border-radius:20px; color:#fffaf0; padding:clamp(24px,3.3vw,46px); display:grid; grid-template-columns:minmax(0,1fr) minmax(210px,290px); align-items:center; gap:26px; overflow:hidden; position:relative; }
 .overview-hero::after { content: ''; pointer-events: none; position: absolute; width: 360px; height: 360px; right: -170px; top: -190px; border: 1px solid #ffffff29; border-radius: 50%; box-shadow: 0 0 0 34px #ffffff08, 0 0 0 94px #ffffff07; }
 .overview-hero-content { position: relative; z-index: 1; }
 .overview-hero-kicker { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; color: #e8dec2; letter-spacing: .19em; font-weight: 800; }
@@ -10,7 +10,7 @@
 .overview-hero p { color: #e1e9db; font-size: 16px; text-transform: capitalize; }
 .overview-hero-button { margin-top: 24px; background: #fcf8ed; color: #2c503b; min-height: 45px; }
 .overview-hero-button:hover { background: #eee6d7; }
-.overview-hero-highlight { z-index: 1; border: 1px solid #ffffff35; border-radius: 24px; padding: 23px 25px; background: #ffffff15; backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.overview-hero-highlight { z-index:1; border:1px solid #ffffff35; border-radius:16px; padding:23px 25px; background:#ffffff0d; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
 .overview-hero-highlight > svg { color: #f3e4bd; margin-bottom: 7px; }
 .overview-hero-highlight span { font-size: 16px; color: #f0ebdb; font-weight: 600; }
 .overview-hero-highlight strong { font-family: 'Playfair Display', Georgia, serif; font-size: 59px; font-weight: 500; line-height: 1; }
@@ -120,7 +120,7 @@
   .overview-week-day strong, .overview-week-day small, .overview-week-value { font-size: 11px; }
 }
 
-.overview-history-link { display:flex; align-items:center; flex-wrap:wrap; gap:18px; margin:18px 0; padding:24px; border:1px solid #9fb9a1; border-radius:24px; background:#dbe9d9; color:#264735; box-shadow:0 12px 28px #254b3515; }
+.overview-history-link { display:flex; align-items:center; flex-wrap:wrap; gap:18px; margin:18px 0; padding:24px; border:1px solid #d6dfd1; border-radius:18px; background:#e8ede2; color:#264735; box-shadow:none; }
 .overview-history-icon { display:grid; place-items:center; width:60px; height:60px; border-radius:17px; color:#fff; background:#315943; flex:none; }
 .overview-history-link > div:nth-child(2) { flex:1 1 240px; min-width:0; }
 .overview-history-link h2 { color:#244635; font-size:clamp(24px,3vw,32px); margin:4px 0; }

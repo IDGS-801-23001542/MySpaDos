@@ -4,6 +4,7 @@ import { CalendarDays, MapPin, UserRound, Eye, ClipboardList, ChevronLeft, Chevr
 import { api, dateLabel, money, shortDate, localDateTimeInput } from '../lib.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useDebounce } from '../hooks/useDebounce.js';
+import { ServiceDetails } from '../components/RefinedDetails.jsx';
 import { Alert, Empty, Field, Modal, PageHeader, PrimaryButton, Spinner } from '../components/UI.jsx';
 
 let nextEditorLine = 0;
@@ -222,7 +223,7 @@ export default function ServicesPage() {
       </nav>}
     </>}
 
-    {view && <Modal wide title="Detalle del servicio" onClose={() => setView(null)}><div className="lux-detail-hero"><div><h3>{view.clientName}</h3><p>{view.roomName} · {view.branchName}</p></div><div className="lux-service-cost"><small>Costo de insumos</small><strong>{money(view.totalCost)}</strong></div></div><div className="lux-service-facts"><div className="lux-fact"><CalendarDays size={19}/>{dateLabel(view.dateTime)}</div><div className="lux-fact"><UserRound size={19}/>Atendió: {view.employeeName}</div></div><section className="lux-detail-section"><h3>Tratamientos realizados</h3>{(view.treatments || []).map((line,i) => <div className="lux-service-treatment" key={i}><div><h4>{line.name}</h4><p>{line.guestName || 'Asistente'}</p></div><strong>{money(line.totalCost)}</strong><ul className="lux-recipe-list">{(line.products || []).map((product,j)=><li key={j}><span>{product.name}{product.brand ? ` · ${product.brand}` : ''}<small>{product.quantity} × {money(product.unitCost)}</small></span><strong>{money(product.totalCost)}</strong></li>)}</ul></div>)}</section><details className="lux-technical"><summary>Referencias de registro</summary><p>Servicio: {view.id} · Reservación: {view.reservationId}</p></details><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setView(null)}>Cerrar</button><button type="button" className="button button-primary" onClick={() => {editService(view);setView(null);}}>Editar servicio</button></div></Modal>}
+    {view && <Modal wide title="Detalle del servicio" onClose={() => setView(null)}><ServiceDetails service={view}/><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setView(null)}>Cerrar</button><button type="button" className="button button-primary" onClick={() => {editService(view);setView(null);}}>Editar servicio</button></div></Modal>}
     {edit && <Modal wide title={edit === 'new' ? 'Registrar servicio' : 'Editar servicio'} subtitle="Revisa las aplicaciones y los productos utilizados." onClose={() => setEdit(null)}>
       <form onSubmit={save} className="form-stack service-editor-form lux-service-editor" onInvalidCapture={event => { const panel = event.target.closest('details'); if (panel) panel.open = true; }}><Alert>{error}</Alert>
         <section className="service-form-step">

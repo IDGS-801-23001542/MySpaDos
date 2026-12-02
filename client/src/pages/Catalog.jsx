@@ -252,7 +252,6 @@ export default function CatalogPage({ resource }) {
     )}
     {view && <Modal wide title={`Detalle de ${config.singular}`} onClose={() => setView(null)}>
       <CatalogDetails resource={resource} record={view} branches={branchNames} products={products}/>
-      {resource === 'branches' && <div className="map-frame"><iframe title="Localización en Google Maps" loading="lazy" src={`https://maps.google.com/maps?q=${view.latitude},${view.longitude}&z=14&output=embed`} /></div>}
       <div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setView(null)}>Cerrar</button><button type="button" className="button button-primary" onClick={() => { openEdit(view); setView(null); }}>Editar {config.singular}</button></div>
     </Modal>}
   </div>;

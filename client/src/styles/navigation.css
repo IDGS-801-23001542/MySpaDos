@@ -302,27 +302,27 @@ textarea { min-height: 115px; }
 .booking-panel { padding: clamp(20px, 3vw, 32px); top: 115px; }
 .guest-card, .places-helper { background: #f5f8f4; border-color: #cbdacb; }
 .guest-details-intro p, .guest-treatments legend, .guest-treatment-choice, .guest-prefs-note, .places-helper-title, .myspa-offline-note { font-size: 14px; color: #3f5947; }
-.modal { width: min(100%, 680px); padding: clamp(22px, 3vw, 38px); background: #fffdf8; border-radius: 30px; }
-.modal-wide { width: min(100%, 920px); }
-.modal-header { position: relative; display: block; text-align: center; border-bottom: 1px solid #e3e6da; padding: 0 32px 16px; margin-bottom: 20px; }
+.modal { width:min(100%,680px); padding:clamp(22px,3.2vw,42px); background:#fffdf9; border-radius:24px; }
+.modal-wide { width:min(100%,960px); }
+.modal-header { position:relative; display:block; text-align:center; border-bottom:1px solid #dedfd5; padding:0 32px 22px; margin-bottom:24px; }
 .modal-header > .icon-button { position: absolute; right: 0; top: 0; }
-.modal-brand { display: flex; justify-content: center; margin-bottom: 10px; }
-.modal-brand .brand-symbol { width: 64px; height: 64px; border-radius: 50%; background: #e1ebdf; border-color: #a7bda8; }
-.modal-brand .brand-symbol .myspa-flower { width: 58px; height: 58px; }
-.modal-header h2 { font-size: clamp(29px, 4vw, 38px); line-height: 1.2; }
-.modal-header p { font-size: 17px; color: #526358; }
-.modal-actions { border-top: 1px solid #dce5db; padding-top: 18px; margin-top: 5px; flex-wrap: wrap; }
+.modal-brand { display:flex; justify-content:center; margin-bottom:14px; }
+.modal-brand .brand-symbol { width:68px; height:68px; border-radius:50%; background:#e9ede4; border-color:#c9d3c4; }
+.modal-brand .brand-symbol .myspa-flower { width:54px; height:54px; }
+.modal-header h2 { font-size:clamp(30px,4vw,41px); line-height:1.15; color:#264735; }
+.modal-header p { font-size:17px; color:#526358; margin-top:7px; }
+.modal-actions { border-top:1px solid #dedfd5; padding-top:20px; margin-top:8px; flex-wrap:wrap; }
 .modal .icon-button { min-width: 42px; min-height: 42px; }
-.modal .form-grid { gap: 16px; }
+.modal .form-grid { gap:18px 22px; }
 .modal .form-grid > .field-full:empty { display:none; }
 
 .attendance-booking-info { font-size: 16px; background: #edf4ed; border-color: #c3d7c5; }
 .attendance-content > .muted { font-size: 15px; }
 /* Tables: full values, clear hierarchy, high-contrast actions. */
-.table-toolbar { background: #f0f5ef; border-bottom: 1px solid #d5e0d5; padding: 20px; }
+.table-toolbar { background:#f8f6ef; border-bottom:1px solid #e1e2d8; padding:20px; }
 .table-toolbar .search-field { max-width: 590px; }
 .table-toolbar select { max-width: 245px; }
-.table-meta { padding: 10px 20px; font-size: 13px; font-weight: 700; color: #45604d; background: #fff; }
+.table-meta { padding:10px 20px; font-size:13px; font-weight:700; color:#45604d; background:#fffdf8; }
 .table-shell > .alert { margin-inline: 20px; }
 .data-table { white-space: normal; table-layout: auto; }
 .data-table th { background: #315943; color: #fff; font-size: 14px; padding: 15px 16px; vertical-align: bottom; }
@@ -494,7 +494,7 @@ textarea { min-height: 115px; }
   border: 1px solid #dde6d7;
   box-shadow: 0 10px 24px rgba(55, 74, 59, .06);
 }
-.modal .field { padding:9px 12px 11px; box-shadow:none; }
+.modal .field { padding:10px 12px 12px; box-shadow:none; }
 .auth-card .field > input,
 .auth-card .field > select,
 .auth-card .field > textarea,
@@ -549,47 +549,31 @@ textarea { min-height: 115px; }
   box-shadow: 0 24px 55px rgba(47, 72, 56, .12);
 }
 
-.staff-view {
-  position: relative;
-  padding: clamp(16px, 2.5vw, 26px);
-  border-radius: 32px;
-  background: #f8f5ed;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
-}
-.staff-view .page-header {
-  padding: 24px 28px;
-  border-radius: 28px;
-  background: #315943;
-  color: white;
-  box-shadow: none;
-}
+.staff-view { position:relative; padding:clamp(16px,2.5vw,30px); border-radius:24px; background:#f8f5ed; box-shadow:inset 0 1px 0 #ffffffb3; }
+.staff-view .page-header { padding:clamp(22px,3vw,34px) clamp(20px,3vw,36px); border-radius:18px; background:#fffdf8; color:#254735; border:1px solid #dedfd5; box-shadow:none; align-items:center; }
 .staff-view .page-header h1,
 .staff-view .page-header p,
 .staff-view .page-header .eyebrow {
   color: inherit;
 }
-.staff-view .page-actions .button-primary {
-  background: #fff9ed;
-  color: #274735;
-  border-color: #fff5db;
-}
+.staff-view .page-actions .button-primary { background:#315943; color:#fffdf8; border-color:#315943; }
 .staff-view .surface-card,
 .staff-view .table-shell,
 .staff-view .service-guide {
-  border-radius: 26px;
-  border: 1px solid #d6e1d4;
+  border-radius: 20px;
+  border: 1px solid #dedfd5;
   background: #fffdf8;
-  box-shadow: 0 8px 22px rgba(48, 76, 58, .05);
+  box-shadow: 0 4px 16px rgba(48, 76, 58, .04);
 }
 .staff-view .table-shell { overflow: hidden; }
 .table-toolbar {
-  background: #f6f5ed;
-  border-bottom-color: #d4e0d2;
+  background: #f8f6ef;
+  border-bottom-color: #e1e2d8;
 }
 .table-meta {
-  background: #f9f5ec;
+  background: #fffdf8;
   color: #45604d;
-  border-bottom: 1px solid #e6ded0;
+  border-bottom: 1px solid #e6e4d9;
 }
 .table-responsive {
   padding: 22px;
@@ -615,10 +599,10 @@ textarea { min-height: 115px; }
 }
 .table-shell .data-table tbody tr {
   overflow: hidden;
-  border-radius: 24px;
-  background: #fffdf8;
-  border: 1px solid #d4dfd2;
-  box-shadow: 0 7px 20px rgba(42, 68, 51, .06);
+  border-radius: 18px;
+  background: #fffdf9;
+  border: 1px solid #dedfd5;
+  box-shadow: 0 4px 15px rgba(42, 68, 51, .04);
 }
 .table-shell .data-table td {
   max-width: none;
@@ -724,14 +708,14 @@ textarea { min-height: 115px; }
 
 
 /* Historial: resumen compacto con detalles a demanda. */
-.history-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; margin:24px 0 12px; padding:22px; background:#d8e7d8; border:1px solid #a5bca8; border-radius:20px; }
+.history-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; margin:28px 0 14px; padding:22px 0 18px; border-bottom:1px solid #dedfd5; background:transparent; }
 .history-heading h2 { font-size:clamp(25px,3vw,34px); color:#244635; margin:4px 0; }
 .history-heading p, .history-count { color:#385544; font-size:15px; }
 .history-search { display:flex; flex:1 1 420px; flex-wrap:wrap; justify-content:flex-end; gap:10px; min-width:0; }
 .history-search .search-field { flex:1 1 250px; min-width:0; max-width:520px; }
 .history-count { font-weight:700; margin:14px 0; }
 .history-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); align-items:start; }
-.staff-view .history-service-card { min-width:0; padding:22px; border-top:5px solid #4e795d; background:#fbfcf7; }
+.staff-view .history-service-card { min-width:0; padding:24px; border:1px solid #dedfd5; border-top:3px solid #66846a; background:#fffdf9; }
 .history-service-card .service-title-row { flex-wrap:wrap; margin-bottom:12px; }
 .history-service-card .service-title-row > div:first-child { flex:1 1 210px; min-width:0; overflow-wrap:anywhere; }
 .history-service-card .service-total { flex:0 1 auto; text-align:left; }
@@ -762,7 +746,7 @@ textarea { min-height: 115px; }
 .experience-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:15px 20px; border-top:1px solid #e1e5da; }
 .experience-actions .cancel-experience { color:#9c323a; }
 .experience-empty { grid-column:1/-1; }
-.experience-summary { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:20px; border-radius:16px; background:#e1ebdf; }
+.experience-summary { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:24px; border:1px solid #d6dfd1; border-radius:15px; background:#e8ede2; }
 .experience-summary h3,.experience-detail-section h3 { color:#264735; font-size:25px; }
 .experience-detail-section { padding:20px 0 0; }
 .experience-detail-row { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 18px; padding:12px 0; border-bottom:1px solid #e1e5da; font-size:17px; }
