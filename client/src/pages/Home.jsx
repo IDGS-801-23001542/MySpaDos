@@ -89,7 +89,7 @@ export default function HomePage() {
         <div className="hero-art" aria-label="Ilustración abstracta de bienestar">
           <div className="hero-aura hero-aura-one" /><div className="hero-aura hero-aura-two" />
           <div className="hero-art-frame"><div className="hero-art-circle"><BrandFlower size={172} /></div></div>
-          <div className="hero-art-note"><span>01 / 03</span><strong>Respira.</strong><small>Este momento es tuyo</small></div>
+          <div className="hero-art-note"><strong>Respira.</strong><small>Este momento es tuyo</small></div>
         </div>
       </section>
 

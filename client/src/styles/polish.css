@@ -53,7 +53,7 @@ input::placeholder, textarea::placeholder { color: #586c5f; }
 .staff-view .muted, .view-page .muted, .modal .muted { color: #455d4c; }
 .auth-card h1 { font-size: clamp(36px, 4vw, 48px); }
 .auth-brand .brand-symbol { background: #e1ebdf; border-color: #a7bda8; }
-.auth-card .field, .booking-panel .field { background: #f8f3e7; border-color: #c2cdbb; }
+.auth-card .field, .booking-panel .field, .modal .field, .account-page form.surface-card .field { background: #f8f3e7; border-color: #c2cdbb; }
 .booking-panel { background: linear-gradient(160deg,#fffdf7,#e2ebdf); border-color: #90aa94; box-shadow: 0 18px 45px #31594326; }
 .booking-panel h2 { font-size: clamp(32px, 3.3vw, 42px); line-height: 1.15; }
 .booking-panel > p, .booking-help, .room-detail-copy p, .room-detail-facts span, .guest-details-intro p, .guest-treatment-choice, .guest-prefs-note { font-size: 18px; line-height: 1.55; }
@@ -64,7 +64,7 @@ input::placeholder, textarea::placeholder { color: #586c5f; }
 .staff-view .table-shell .data-table td strong { font-size: 18px; }
 .staff-view .table-shell .data-table td:first-child strong { font-size: 23px; }
 .staff-view .table-shell .data-table td::before { font-size: 13px; color: #415b47; }
-.staff-view .table-shell .data-table td:first-child::before { color: #fff; }
+.staff-view .table-shell .data-table td:first-child::before { color: #415b47; }
 .staff-view .table-shell .data-table td small, .table-meta, .history-count { font-size: 15px; }
 .service-title-row h3 { font-size: 30px; }
 .service-title-row p, .service-line li, .reservation-meta, .service-guide span, .service-expand summary, .account-hello p, .tab { font-size: 17px; }

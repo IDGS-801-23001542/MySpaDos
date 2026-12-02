@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, LockKeyhole, Mail, Sparkles, Sun } from 'lucide-react';
 import { api } from '../lib.js';
+import { useBookingDraft } from '../context/BookingDraftContext.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { Alert, Brand, Field, PrimaryButton } from '../components/UI.jsx';
 
@@ -16,6 +17,9 @@ function AuthFrame({ eyebrow, title, subtitle, children, centered = false }) {
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const draft = useBookingDraft();
+  const resume = location.state?.resumeBooking && draft.current;
   const [form, setForm] = useState({ login: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,17 +27,19 @@ export default function LoginPage() {
     event.preventDefault(); setBusy(true); setError('');
     try {
       const result = await login(form);
-      navigate(['ADMIN', 'EMPLEADO'].includes(result.user.role) ? '/personal' : '/mis-reservaciones', { replace: true });
+      const staff = ['ADMIN', 'EMPLEADO'].includes(result.user.role);
+      if (staff || !resume) draft.current = null;
+      navigate(staff ? '/personal' : resume ? `/salas/${resume.roomId}` : '/mis-reservaciones', { replace: true, state: resume && !staff ? { restoreBooking: true } : null });
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
   return <AuthFrame eyebrow="QUÉ GUSTO VERTE" title="Bienvenido de nuevo" subtitle="Accede con tu usuario o correo electrónico.">
-    <form className="form-stack" onSubmit={submit}><Alert>{error}</Alert>
+    <form className="form-stack" onSubmit={submit}><Alert>{error}</Alert>{resume && <Alert type="success">Tu reservación está en pausa. Al acceder podrás continuar.</Alert>}
       <Field label="Usuario o correo"><input required autoComplete="username" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} placeholder="Tu usuario" /></Field>
       <Field label="Contraseña"><input type="password" required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Tu contraseña" /></Field>
       <div className="form-end"><Link to="/recuperar">¿Olvidaste tu contraseña?</Link></div>
       <PrimaryButton type="submit" busy={busy}>Iniciar sesión</PrimaryButton>
-    </form><p className="auth-switch">¿Todavía no tienes cuenta? <Link to="/registro">Crear cuenta</Link></p>
+    </form><p className="auth-switch">¿Todavía no tienes cuenta? <Link to="/registro" state={resume ? { resumeBooking: true } : null}>Crear cuenta</Link></p>
   </AuthFrame>;
 }
 
@@ -42,18 +48,21 @@ const blank = { name: '', lastName: '', secondLastName: '', gender: 'FEMENINO', 
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const draft = useBookingDraft();
+  const resume = location.state?.resumeBooking && draft.current;
   const [form, setForm] = useState(blank);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const edit = (key) => (event) => setForm((state) => ({ ...state, [key]: event.target.value }));
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('');
-    try { await register(form); navigate('/mis-reservaciones', { replace: true }); }
+    try { await register(form); if (!resume) draft.current = null; navigate(resume ? `/salas/${resume.roomId}` : '/mis-reservaciones', { replace: true, state: resume ? { restoreBooking: true } : null }); }
     catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
   return <AuthFrame centered eyebrow="TU BIENESTAR EMPIEZA AQUÍ" title="Crea tu espacio" subtitle="Regístrate para reservar nuestras salas de spa.">
-    <form className="form-grid" onSubmit={submit}><div className="field-full"><Alert>{error}</Alert><div className="form-subheading"><h2>Datos personales</h2><p>Los campos con * son obligatorios.</p></div></div>
+    <form className="form-grid" onSubmit={submit}><div className="field-full"><Alert>{error}</Alert>{resume && <Alert type="success">Al crear tu cuenta regresarás a tu reservación.</Alert>}<div className="form-subheading"><h2>Datos personales</h2><p>Los campos con * son obligatorios.</p></div></div>
       <Field label="Nombre *"><input required minLength={2} value={form.name} onChange={edit('name')} /></Field>
       <Field label="Apellido paterno *"><input required minLength={2} value={form.lastName} onChange={edit('lastName')} /></Field>
       <Field label="Apellido materno"><input value={form.secondLastName} onChange={edit('secondLastName')} /></Field>
@@ -66,7 +75,7 @@ export function RegisterPage() {
       <Field label="Nombre de usuario *"><input required minLength={4} value={form.username} onChange={edit('username')} /></Field>
       <Field label="Contraseña *" hint="10+ caracteres, mayúscula, minúscula y número"><input required type="password" minLength={10} autoComplete="new-password" value={form.password} onChange={edit('password')} /></Field>
       <div className="field-full"><PrimaryButton type="submit" busy={busy}>Crear mi cuenta</PrimaryButton></div>
-    </form><p className="auth-switch">¿Ya tienes cuenta? <Link to="/acceso">Inicia sesión</Link></p>
+    </form><p className="auth-switch">¿Ya tienes cuenta? <Link to="/acceso" state={resume ? { resumeBooking: true } : null}>Inicia sesión</Link></p>
   </AuthFrame>;
 }
 
@@ -114,7 +123,7 @@ export function ResetPage() {
     finally { setBusy(false); }
   }
   return <AuthFrame eyebrow="UNA NUEVA ETAPA" title="Nueva contraseña" subtitle="Elige una contraseña segura para tu cuenta.">
-    <form className="form-stack" onSubmit={submit}><Alert>{error}</Alert>{success && <Alert type="success">{success} <Link to="/acceso">Inicia sesión</Link></Alert>}
+    <form className="form-stack" onSubmit={submit}><Alert>{error}</Alert>{success && <Alert type="success">{success} <Link to="/acceso" state={resume ? { resumeBooking: true } : null}>Inicia sesión</Link></Alert>}
       <Field label="Nueva contraseña"><input type="password" required minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
       <Field label="Confirmar contraseña"><input type="password" required minLength={10} value={confirm} onChange={(e) => setConfirm(e.target.value)} /></Field>
       <PrimaryButton busy={busy} type="submit"><LockKeyhole size={17} /> Guardar contraseña</PrimaryButton>

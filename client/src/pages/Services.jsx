@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ClipboardList, ChevronLeft, ChevronRight, Edit3, Plus, PlusCircle, ReceiptText, Search, Trash2, X } from 'lucide-react';
+import { CalendarDays, MapPin, UserRound, Eye, ClipboardList, ChevronLeft, ChevronRight, Edit3, Plus, PlusCircle, ReceiptText, Search, Trash2, X } from 'lucide-react';
 import { api, dateLabel, money, shortDate, localDateTimeInput } from '../lib.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useDebounce } from '../hooks/useDebounce.js';
 import { Alert, Empty, Field, Modal, PageHeader, PrimaryButton, Spinner } from '../components/UI.jsx';
 
-const newLine = (guestIndex = 0) => ({ guestIndex, treatmentId: '', products: [{ productId: '', quantity: 1 }] });
+let nextEditorLine = 0;
+const editorLineId = () => ++nextEditorLine;
+const newLine = (guestIndex = 0) => ({ editorKey: editorLineId(), guestIndex, treatmentId: '', products: [{ productId: '', quantity: 1 }] });
 
 function suggestedLines(booking, treatments) {
   const lines = (booking?.guests || []).flatMap((guest, guestIndex) =>
@@ -14,7 +16,7 @@ function suggestedLines(booking, treatments) {
       const treatment = treatments.find((item) => item.id === treatmentId);
       if (!treatment) return null;
       return {
-        guestIndex, treatmentId,
+        editorKey: editorLineId(), guestIndex, treatmentId,
         products: treatment.defaultProducts?.length
           ? treatment.defaultProducts.map((entry) => ({ productId: entry.productId, quantity: entry.quantity }))
           : [{ productId: '', quantity: 1 }],
@@ -45,6 +47,7 @@ export default function ServicesPage() {
   const [products, setProducts] = useState([]);
   const [treatments, setTreatments] = useState([]);
   const [edit, setEdit] = useState(null);
+  const [view, setView] = useState(null);
   const [form, setForm] = useState(base);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -127,6 +130,9 @@ export default function ServicesPage() {
     });
   }, [edit, selectedBooking, catalogReady, treatments]);
 
+  const bookingGuests = selectedBooking?.guests || edit?.guests || [];
+  const guestCount = Math.max(1, selectedBooking?.partySize || edit?.partySize || 1, ...form.treatments.map(line => Number(line.guestIndex || 0) + 1));
+  const guestList = Array.from({length: guestCount}, (_, index) => ({ index, name: bookingGuests[index]?.name || (index === 0 ? 'Titular' : `Acompañante ${index}`) }));
   const bookingUnavailable = edit === 'new' && selectedBooking && !(selectedBooking.status === 'PENDIENTE' || (selectedBooking.status === 'NO_ASISTIO' && selectedBooking.attendanceDecision === 'AUTOMATICA'));
   const employeeValid = myEmployees.some((employee) => employee.id === Number(form.employeeId));
   const canSave = catalogReady && treatments.length > 0 && products.length > 0 && contextMatches && !contextLoading && !contextError && !bookingUnavailable && employeeValid;
@@ -156,7 +162,7 @@ export default function ServicesPage() {
     setForm({
       reservationId: service.reservationId, employeeId: service.employeeId,
       dateTime: localDateTimeInput(service.dateTime),
-      treatments: service.treatments.map((line) => ({ guestIndex: line.guestIndex || 0, treatmentId: line.treatmentId,
+      treatments: service.treatments.map((line) => ({ editorKey: editorLineId(), guestIndex: line.guestIndex || 0, treatmentId: line.treatmentId,
         products: line.products.map((p) => ({ productId: p.productId, quantity: p.quantity })) })),
     });
   }
@@ -196,11 +202,6 @@ export default function ServicesPage() {
     <PageHeader eyebrow="EXPERIENCIAS REALIZADAS" title="Servicios e historial" subtitle={identity.user.role === 'ADMIN' ? 'Consulta todos los servicios registrados de todas las sucursales, o registra una nueva atención.' : 'Consulta el historial de tu sucursal o registra una nueva atención.'} actions={<button className="button button-primary" onClick={newService}><Plus size={18} /> Registrar servicio</button>} />
     <Alert>{error}</Alert>{message && <Alert type="success">{message}</Alert>}
     {listError && <div><Alert>No fue posible cargar las reservaciones pendientes: {listError}</Alert><button type="button" className="button button-outline" onClick={load}>Actualizar lista</button></div>}
-    <div className="service-guide" aria-label="Cómo registrar un servicio">
-      <span><b>1</b> Elegir reservación pendiente</span>
-      <span><b>2</b> Elegir quién atendió y ajustar tratamientos</span>
-      <span><b>3</b> Revisar costos y guardar</span>
-    </div>
     <section className="history-heading" aria-labelledby="service-history-title">
       <div><span className="eyebrow">REGISTRO DE ATENCIONES</span><h2 id="service-history-title">Historial completo</h2>
         <p>{identity.user.role === 'ADMIN' ? 'Todas las sucursales' : 'Tu sucursal'} · Sin límite de antigüedad</p></div>
@@ -210,14 +211,9 @@ export default function ServicesPage() {
     {historyError ? <Alert>No se pudo cargar el historial: {historyError}</Alert> : historyLoading || query !== debouncedQuery ? <Spinner text="Consultando historial..." /> : history && <>
       <p className="history-count" role="status">{history.total} {history.total === 1 ? 'servicio' : 'servicios'} {query.trim() ? 'encontrados' : 'registrados'} · Más recientes primero</p>
       {history.items.length ? <div className="service-admin-list history-cards">{history.items.map((service) => <article className="surface-card history-service-card" key={service.id}>
-        <div className="service-title-row"><div><span className="eyebrow">SERVICIO #{service.id} · RESERVACIÓN #{service.reservationId}</span><h3>{service.clientName}</h3><p>{service.roomName} · {service.branchName}</p><p>{dateLabel(service.dateTime)}</p><p>Atendió: <strong>{service.employeeName}</strong></p></div>
-          <div className="service-total"><span>Total de uso</span><strong>{money(service.totalCost)}</strong><div className="table-actions"><button type="button" title="Editar" aria-label={`Editar servicio ${service.id}`} onClick={() => editService(service)}><Edit3 size={17} /></button><button type="button" title="Eliminar" aria-label={`Eliminar servicio ${service.id}`} disabled={busy} onClick={() => remove(service)}><Trash2 size={17} /></button></div></div></div>
-        <details className="service-expand"><summary><span><ClipboardList size={19} /> {(service.treatments || []).length} tratamiento(s) · {(service.treatments || []).reduce((count, line) => count + (line.products || []).length, 0)} partidas de productos</span><span className="service-expand-label" /></summary>
-          <div className="service-details">{(service.treatments || []).map((line, i) => <div className="service-line" key={i}>
-            <div className="service-line-title"><strong>{line.guestName ? `${line.guestName} · ` : ''}{line.name}</strong><b>{money(line.totalCost)}</b></div>
-            <ul>{(line.products || []).map((product, j) => <li key={j}>{product.name} · {product.brand} <span>{product.quantity} × {money(product.unitCost)} = {money(product.totalCost)}</span></li>)}</ul>
-          </div>)}</div>
-        </details>
+        <div className="lux-service-card-head"><div><span className="lux-overline">Atención realizada</span><h3>{service.clientName}</h3></div><div className="lux-service-cost"><small>Costo de insumos</small><strong>{money(service.totalCost)}</strong></div></div>
+        <div className="lux-service-facts"><div className="lux-fact"><CalendarDays size={19}/><span>{dateLabel(service.dateTime)}</span></div><div className="lux-fact"><MapPin size={19}/><span>{service.roomName} · {service.branchName}</span></div><div className="lux-fact"><UserRound size={19}/><span>Atendió: {service.employeeName}</span></div><div className="lux-fact"><ClipboardList size={19}/><span>{(service.treatments || []).length} tratamiento(s)</span></div></div>
+        <footer className="lux-record-actions"><button type="button" className="lux-view-action" onClick={() => setView(service)}><Eye size={18}/> Ver detalles</button><div className="lux-icon-actions"><button type="button" title="Editar" aria-label="Editar servicio" onClick={() => editService(service)}><Edit3 size={18}/></button><button type="button" title="Eliminar" aria-label="Eliminar servicio" disabled={busy} onClick={() => remove(service)}><Trash2 size={18}/></button></div></footer>
       </article>)}</div> : <Empty title={query.trim() ? 'No hay coincidencias' : 'Aún no hay servicios registrados'} description={query.trim() ? 'Cambia el texto de búsqueda para consultar otros servicios.' : 'Registra un servicio asociado a una reservación pendiente.'} />}
       {history.pages > 1 && <nav className="history-pagination" aria-label="Páginas del historial">
         <button type="button" className="button button-outline" disabled={history.page <= 1} onClick={() => setPage(history.page - 1)}><ChevronLeft size={18} /> Anterior</button>
@@ -226,38 +222,39 @@ export default function ServicesPage() {
       </nav>}
     </>}
 
-    {edit && <Modal wide title={edit === 'new' ? 'Registrar servicio' : `Editar servicio #${edit.id}`} subtitle="Cada tratamiento incluye al menos un producto utilizado." onClose={() => setEdit(null)}>
-      <form onSubmit={save} className="form-stack"><Alert>{error}</Alert>
+    {view && <Modal wide title="Detalle del servicio" onClose={() => setView(null)}><div className="lux-detail-hero"><div><h3>{view.clientName}</h3><p>{view.roomName} · {view.branchName}</p></div><div className="lux-service-cost"><small>Costo de insumos</small><strong>{money(view.totalCost)}</strong></div></div><div className="lux-service-facts"><div className="lux-fact"><CalendarDays size={19}/>{dateLabel(view.dateTime)}</div><div className="lux-fact"><UserRound size={19}/>Atendió: {view.employeeName}</div></div><section className="lux-detail-section"><h3>Tratamientos realizados</h3>{(view.treatments || []).map((line,i) => <div className="lux-service-treatment" key={i}><div><h4>{line.name}</h4><p>{line.guestName || 'Asistente'}</p></div><strong>{money(line.totalCost)}</strong><ul className="lux-recipe-list">{(line.products || []).map((product,j)=><li key={j}><span>{product.name}{product.brand ? ` · ${product.brand}` : ''}<small>{product.quantity} × {money(product.unitCost)}</small></span><strong>{money(product.totalCost)}</strong></li>)}</ul></div>)}</section><details className="lux-technical"><summary>Referencias de registro</summary><p>Servicio: {view.id} · Reservación: {view.reservationId}</p></details><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setView(null)}>Cerrar</button><button type="button" className="button button-primary" onClick={() => {editService(view);setView(null);}}>Editar servicio</button></div></Modal>}
+    {edit && <Modal wide title={edit === 'new' ? 'Registrar servicio' : 'Editar servicio'} subtitle="Revisa las aplicaciones y los productos utilizados." onClose={() => setEdit(null)}>
+      <form onSubmit={save} className="form-stack service-editor-form lux-service-editor" onInvalidCapture={event => { const panel = event.target.closest('details'); if (panel) panel.open = true; }}><Alert>{error}</Alert>
         <section className="service-form-step">
-          <div className="form-step-heading"><span>01</span><div><h3>Datos de la cita</h3><p>Confirma la sala, el horario y el personal responsable.</p></div></div>
-          <Field label="Reservación asociada" hint="El personal se carga según la sucursal de esta cita."><select required value={form.reservationId} disabled={edit !== 'new'} onChange={(e) => {
+          <h3 className="lux-section-heading">Datos de la cita</h3>
+          {edit === 'new' && <Field label="Seleccionar cita"><select required value={form.reservationId} disabled={edit !== 'new'} onChange={(e) => {
             suggestedFor.current = null; dateSuggestedFor.current = null;
             setReservationContext(null); setContextError(''); setError('');
             setForm({ ...form, reservationId: e.target.value, employeeId: '', treatments: [newLine()] });
           }}><option value="">{listLoading ? 'Cargando reservaciones…' : 'Elige una reservación pendiente'}</option>
-            {availableReservations.map((r) => <option key={r.id} value={r.id}>#{r.id} · {r.clientName} · {r.roomName} · {r.branchName} · {shortDate(r.date)} · {r.scheduleText}</option>)}
-            {reservationId > 0 && !availableReservations.some((r) => r.id === reservationId) && <option value={reservationId}>#{reservationId} · {selectedBooking ? `${selectedBooking.clientName} · ${selectedBooking.roomName}` : 'Reservación seleccionada'}</option>}
-          </select></Field>
+            {availableReservations.map((r) => <option key={r.id} value={r.id}>{r.clientName} · {r.roomName} · {r.branchName} · {shortDate(r.date)} · {r.scheduleText}</option>)}
+            {reservationId > 0 && !availableReservations.some((r) => r.id === reservationId) && <option value={reservationId}>{selectedBooking ? `${selectedBooking.clientName} · ${selectedBooking.roomName}` : 'Reservación seleccionada'}</option>}
+          </select></Field>}
           {edit === 'new' && !reservationId && !listLoading && !availableReservations.length && <p className="field-hint">{listError ? 'No se pudo cargar la lista de reservaciones.' : 'No hay reservaciones pendientes.'} <button type="button" className="text-link" onClick={load}>Actualizar lista</button></p>}
           {selectedBooking && <div className="service-booking-summary">
-            <div className="service-booking-title"><span className="eyebrow">RESERVACIÓN #{selectedBooking.id}</span><h3>{selectedBooking.clientName}</h3></div>
+            <div className="service-booking-title"><h3>{selectedBooking.clientName}</h3></div>
             <div><span>Sala</span><strong>{selectedBooking.roomName}</strong></div>
             <div><span>Sucursal</span><strong>{selectedBooking.branchName}</strong></div>
             <div><span>Fecha</span><strong>{shortDate(selectedBooking.date)}</strong></div>
-            <div><span>Horario</span><strong>{selectedBooking.scheduleText}</strong></div>
-          </div>}
-          {selectedBooking?.attendanceDecision === 'AUTOMATICA' && edit === 'new' && <Alert type="success">Cita marcada automáticamente como ausencia por una versión anterior. Guarda el servicio solo si realmente se atendió.</Alert>}
-          {bookingUnavailable && <Alert>Esta reservación ya no está pendiente. Selecciona otra para registrar un servicio.</Alert>}
-          {contextError && <div><Alert>No fue posible consultar la cita y su personal: {contextError}</Alert><button type="button" className="button button-outline" onClick={() => setContextAttempt((n) => n + 1)}>Reintentar consulta</button></div>}
-          <div className="form-grid">
-            <Field label="Empleado que brindó el servicio" hint={selectedBooking ? `Personal activo de ${selectedBooking.branchName}` : 'Primero elige una reservación.'}>
+            <div><span>Horario de cita</span><strong>{selectedBooking.scheduleText}</strong></div>
+          <div className="form-grid lux-service-summary-fields">
+            <Field label="Atendido por">
               <select required disabled={!contextMatches || contextLoading || !myEmployees.length || Boolean(bookingUnavailable)} value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
                 <option value="">{contextLoading ? 'Consultando personal…' : !reservationId ? 'Primero elige una reservación' : !contextMatches ? 'Personal no disponible' : !myEmployees.length ? 'Sin empleados activos' : 'Seleccionar empleado'}</option>
                 {myEmployees.map((e) => <option key={e.id} value={e.id}>{[e.name, e.lastName, e.secondLastName].filter(Boolean).join(' ')} · {e.position}</option>)}
               </select>
             </Field>
-            <Field label="Fecha y hora del servicio" hint="Comprueba la fecha real de la atención, especialmente si la cita es antigua."><input required type="datetime-local" value={form.dateTime} onChange={(e) => setForm({ ...form, dateTime: e.target.value })} /></Field>
+            <Field label="Fecha real del servicio"><input required type="datetime-local" value={form.dateTime} onChange={(e) => setForm({ ...form, dateTime: e.target.value })} /></Field>
           </div>
+          </div>}
+          {selectedBooking?.attendanceDecision === 'AUTOMATICA' && edit === 'new' && <Alert type="success">Cita marcada automáticamente como ausencia por una versión anterior. Guarda el servicio solo si realmente se atendió.</Alert>}
+          {bookingUnavailable && <Alert>Esta reservación ya no está pendiente. Selecciona otra para registrar un servicio.</Alert>}
+          {contextError && <div><Alert>No fue posible consultar la cita y su personal: {contextError}</Alert><button type="button" className="button button-outline" onClick={() => setContextAttempt((n) => n + 1)}>Reintentar consulta</button></div>}
           {contextMatches && !contextLoading && !myEmployees.length && <div className="service-no-employees" role="status">
             <strong>No hay empleados activos en {selectedBooking.branchName}.</strong><p>El servicio debe quedar asociado a quien realmente atendió en esa sucursal.</p>
             {identity.user.role === 'ADMIN' ? <p>Revisa la sucursal y el estatus del personal en <Link className="text-link" to="/personal/empleados" target="_blank" rel="noopener">Empleados (abre otra pestaña)</Link>. Después vuelve aquí y actualiza la lista.</p> : <p>Solicita al administrador que revise el personal asignado.</p>}
@@ -267,38 +264,36 @@ export default function ServicesPage() {
           {!catalogReady && !catalogError && <p role="status" className="muted">Cargando tratamientos y productos…</p>}
           {catalogReady && (!treatments.length || !products.length) && <Alert>Para registrar servicios debe existir al menos un tratamiento y un producto activo.</Alert>}
         </section>
-        {selectedBooking?.guests?.length > 0 && <div className="guest-prefs-note">
-          Asistentes: {selectedBooking.guests.map((guest) => `${guest.name} (${guest.treatmentIds?.length || 0} tratamiento(s) solicitado(s))`).join(' · ')}.
-          Puedes ajustar los productos y tratamientos realmente aplicados antes de guardar.
-        </div>}
-        <div className="form-section-title"><div><span className="eyebrow">DETALLE DEL SERVICIO</span><h3>Tratamientos y productos</h3></div><button type="button" className="button button-outline" onClick={() => setForm({ ...form, treatments: [...form.treatments, newLine()] })}><PlusCircle size={17} /> Agregar tratamiento</button></div>
-        {form.treatments.map((line, i) => <div className="treatment-editor" key={i}><div className="treatment-editor-head"><span>TRATAMIENTO {i + 1}</span>{form.treatments.length > 1 && <button type="button" className="icon-button" onClick={() => setForm({ ...form, treatments: form.treatments.filter((_, idx) => idx !== i) })}><X size={18} /></button>}</div>
-          {(selectedBooking?.partySize || edit?.partySize || 1) > 1 && <Field label="¿A quién se aplicó?">
-            <select value={line.guestIndex || 0} onChange={(e) => updateLine(i, (old) => ({ ...old, guestIndex: Number(e.target.value) }))}>
-              {(selectedBooking?.guests || edit?.guests || [{ name: 'Titular' }, { name: 'Acompañante' }]).slice(0, 2).map((guest, index) =>
-                <option value={index} key={index}>{guest.name || (index === 0 ? 'Titular' : 'Acompañante')}</option>)}
-            </select>
-          </Field>}
+        <div className="form-section-title"><div><h3>Tratamientos realizados</h3><p className="muted">Abre cada tratamiento para ajustar los productos.</p></div></div>
+        {guestList.map(guest => <section className="service-guest-group" key={guest.index}>
+          <header className="service-guest-heading"><div><h3>{guest.name}</h3></div><button type="button" className="button button-outline" onClick={() => { const line = newLine(guest.index); setForm(old => ({ ...old, treatments: [...old.treatments, line] })); }}><PlusCircle size={17}/> Agregar</button></header>
+          {bookingGuests[guest.index]?.treatmentIds?.length > 0 && <p className="muted">Solicitados: {bookingGuests[guest.index].treatmentIds.map(id => treatments.find(t => String(t.id) === String(id))?.name || `Tratamiento no disponible`).join(' · ')}</p>}
+          {!form.treatments.some(line => Number(line.guestIndex || 0) === guest.index) && <p className="muted">Sin aplicaciones registradas.</p>}
+          {form.treatments.map((line,i) => Number(line.guestIndex || 0) === guest.index && <details className="treatment-disclosure" key={line.editorKey}>
+            <summary><span><strong>{preview.breakdown[i]?.treatment}</strong><small>{line.products.length} producto(s)</small></span><strong>{money(preview.breakdown[i]?.cost)}</strong></summary>
+            <div className="treatment-body"><div className="treatment-editor-head"><span>Aplicación y consumo</span>{form.treatments.length > 1 && <button type="button" className="lux-remove-treatment" aria-label="Quitar tratamiento" onClick={() => { if (window.confirm(`¿Quitar ${preview.breakdown[i]?.treatment} de este servicio?`)) setForm(old => ({ ...old, treatments: old.treatments.filter((_, idx) => idx !== i) })); }}><Trash2 size={16}/> Quitar tratamiento</button>}</div>
+            {guestList.length > 1 && <Field label="Asistente"><select value={line.guestIndex || 0} onChange={e => updateLine(i, old => ({...old, guestIndex: Number(e.target.value)}))}>{guestList.map(g => <option key={g.index} value={g.index}>{g.name}</option>)}</select></Field>}
           <Field label="Tratamiento"><select required value={line.treatmentId} onChange={(e) => updateLine(i, () => {
             const treatment = treatments.find((item) => item.id === Number(e.target.value));
             return {
-              guestIndex: line.guestIndex || 0, treatmentId: e.target.value,
+              editorKey: line.editorKey, guestIndex: line.guestIndex || 0, treatmentId: e.target.value,
               products: treatment?.defaultProducts?.length
                 ? treatment.defaultProducts.map((product) => ({ productId: product.productId, quantity: product.quantity }))
                 : [{ productId: '', quantity: 1 }],
             };
           })}><option value="">Selecciona un tratamiento</option>{treatments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
-          {line.treatmentId && <p className="field-hint">Productos sugeridos cargados. Confirma las cantidades realmente utilizadas o agrega extras.</p>}
+          
           {line.products.map((p, j) => <div className="product-line-editor" key={j}>
             <Field label="Producto utilizado"><select required value={p.productId} onChange={(e) => updateProduct(i, j, { productId: e.target.value })}><option value="">Seleccionar producto</option>{products.map((prod) => <option key={prod.id} value={prod.id}>{prod.name} · {money(prod.usePrice)} · stock: {prod.stock ?? 0}</option>)}</select></Field>
             <Field label="Cantidad"><input type="number" required min="1" max="500" value={p.quantity} onChange={(e) => updateProduct(i, j, { quantity: e.target.value })} /></Field>
-            <button type="button" className="icon-button" aria-label="Quitar producto" disabled={line.products.length === 1} onClick={() => updateLine(i, (current) => ({ ...current, products: current.products.filter((_, idx) => idx !== j) }))}><Trash2 size={18} /></button>
+            <button type="button" className="icon-button" aria-label="Quitar producto" disabled={line.products.length === 1} onClick={() => { if (window.confirm('¿Quitar este producto de la aplicación?')) updateLine(i, (current) => ({ ...current, products: current.products.filter((_, idx) => idx !== j) })); }}><Trash2 size={18} /></button>
           </div>)}
           <button type="button" className="text-link" onClick={() => updateLine(i, (current) => ({ ...current, products: [...current.products, { productId: '', quantity: 1 }] }))}><PlusCircle size={17} /> Agregar producto</button>
           <div className="cost-line">Subtotal del tratamiento <strong>{money(preview.breakdown[i]?.cost)}</strong></div>
-        </div>)}
-        <div className="cost-total"><span><ReceiptText size={20} /> Costo total del servicio</span><strong>{money(preview.total)}</strong></div>
-        <div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setEdit(null)}>Cancelar</button><PrimaryButton type="submit" busy={busy} disabled={!canSave}>Guardar servicio</PrimaryButton></div>
+        </div></details>)}
+        </section>)}
+        <div className="service-save-bar"><div className="cost-total"><span><ReceiptText size={20} /> Costo total de insumos</span><strong>{money(preview.total)}</strong></div>
+        <div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setEdit(null)}>Cancelar</button><PrimaryButton type="submit" busy={busy} disabled={!canSave}>Guardar servicio</PrimaryButton></div></div>
       </form>
     </Modal>}
   </div>;

@@ -1,0 +1,95 @@
+/* Presentation layer for the catalog and service records. Scoped: landing and client cards untouched. */
+.lux-record-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr)); gap:20px; padding: 6px 0 12px; }
+.lux-record { background:#fffdf8; border:1px solid #dce4d8; border-radius:20px; overflow:hidden; display:flex; flex-direction:column; min-width:0; box-shadow:0 7px 22px #253e2c09; transition:box-shadow .2s,border-color .2s; }
+.lux-record:hover { border-color:#adbfad; box-shadow:0 9px 26px #253e2c13; }
+.lux-record-header { display:flex; align-items:flex-start; gap:14px; padding:23px 22px 13px; flex-wrap:wrap; }
+.lux-record-title { flex:1; min-width:135px; overflow-wrap:anywhere; }
+.lux-record h3,.lux-detail-hero h3,.lux-service-card-head h3 { font-size:clamp(23px,2vw,28px); color:#2c503c; line-height:1.2; margin:0; font-weight:500; }
+.lux-record-title p,.lux-detail-hero p { color:#5a6c5e; font-size:15px; margin:5px 0 0; }
+.lux-record .status,.lux-detail-hero .status { font-size:13px; white-space:nowrap; align-self:flex-start; }
+.lux-avatar.profile-avatar,.lux-detail-avatar.profile-avatar { flex:none; width:58px; height:58px; background:#e5ece1; }
+.lux-detail-avatar.profile-avatar { width:78px; height:78px; }
+.lux-record-icon { background:#edf1e8; border-radius:50%; color:#3b654b; width:49px; height:49px; display:grid; place-items:center; flex:none; }
+.lux-record-content { padding:0 22px 20px; flex:1; display:flex; flex-direction:column; gap:9px; }
+.lux-fact { display:flex; align-items:flex-start; gap:10px; color:#405b48; font-size:16px; line-height:1.5; overflow-wrap:anywhere; min-width:0; }
+.lux-fact svg { color:#60806a; flex:none; margin-top:3px; }
+.lux-clamp { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; color:#536457; margin:0; font-size:16px; line-height:1.55; }
+.lux-record-actions { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; border-top:1px solid #e2e7dc; padding:13px 17px; background:#faf9f3; }
+.lux-view-action,.lux-icon-actions button { border:0; color:#345c43; background:transparent; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; border-radius:9px; font:inherit; font-size:15px; font-weight:600; }
+.lux-view-action { padding:6px 5px; text-align:left; }
+.lux-icon-actions { display:flex; gap:3px; flex-shrink:0; }
+.lux-icon-actions button { width:40px; }
+.lux-icon-actions button:hover,.lux-view-action:hover { background:#e5ede1; }
+.lux-icon-actions button:last-child { color:#963b3d; }
+.lux-icon-actions button:disabled { opacity:.4; cursor:not-allowed; }
+.lux-room-photo { height:180px; background:#e6ece0; overflow:hidden; }
+.lux-room-photo img,.lux-detail-photo img { width:100%; height:100%; object-fit:cover; display:block; }
+.lux-room-photo .room-illustration,.lux-detail-photo .room-illustration { height:100%; }
+.lux-grid-schedules { grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); }
+.lux-schedule { display:grid; gap:13px; justify-items:center; text-align:center; padding:26px 12px; color:#345c43; flex:1; background:linear-gradient(180deg,#edf2e8,#fffdf8 85%); }
+.lux-schedule-time { display:flex; align-items:center; gap:12px; font-variant-numeric:tabular-nums; font-size:clamp(26px,2.5vw,34px); line-height:1.2; }
+.lux-duration { font-size:15px; color:#59725f; }
+.lux-overline { font-size:13px; letter-spacing:.09em; text-transform:uppercase; color:#5c745f; font-weight:600; display:block; margin-bottom:5px; }
+.lux-price strong { font-size:30px; line-height:1.2; color:#2d523d; font-weight:600; }
+.lux-price span { color:#596a5c; font-size:14px; }
+.lux-stock { padding:15px 0 0; margin-top:8px; border-top:1px solid #e0e5da; color:#46604d; }
+.lux-stock strong { font-size:31px; color:#2d523d; font-variant-numeric:tabular-nums; }
+.lux-stock-low,.lux-stock-ok { display:block; margin:3px 0; font-weight:600; font-size:15px; }
+.lux-stock-low { color:#91542a; }.lux-stock-ok { color:#3c674a; }
+.lux-stock-meta { color:#657466; font-size:14px; }
+.lux-detail { display:grid; gap:23px; }
+.lux-detail-hero { background:#e6ede2; border-radius:15px; display:flex; gap:16px; align-items:center; padding:22px; min-width:0; flex-wrap:wrap; }
+.lux-detail-hero > div:first-of-type { flex:1; min-width:130px; overflow-wrap:anywhere; }
+.lux-detail-photo { height:clamp(165px,28vw,300px); overflow:hidden; border-radius:15px; background:#e6ede2; }
+.lux-detail-section { padding:0 0 18px; border-bottom:1px solid #dce3d7; min-width:0; }
+.lux-detail-section h3,.lux-section-heading,.lux-form-heading h3 { color:#31563f; font-size:22px; font-weight:500; margin:0 0 13px; }
+.lux-detail-section dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; margin:0; }
+.lux-detail-section dt { color:#5a7060; font-size:14px; margin-bottom:3px; }
+.lux-detail-section dd { margin:0; font-size:17px; color:#263f31; overflow-wrap:anywhere; }
+.lux-detail-section p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.lux-technical { color:#5b6d60; font-size:15px; border-top:1px solid #dce3d7; padding-top:12px; }
+.lux-technical summary { cursor:pointer; padding:7px 0; }
+.lux-technical .lux-detail-section { padding:13px 0; border:0; }
+.lux-technical .lux-detail-section h3 { font-size:17px; }
+.lux-recipe-list { list-style:none; padding:0; margin:0; }
+.lux-recipe-list li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-top:1px solid #e3e7df; overflow-wrap:anywhere; }
+.lux-recipe-list li small { display:block; color:#617265; font-size:14px; }
+.lux-inventory-detail { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:24px; }
+.lux-inventory-detail .lux-stock { border:0; padding:0; margin:0; }
+.lux-form-heading { margin-top:5px; border-bottom:1px solid #e0e5da; }
+.lux-form-heading h3 { margin-bottom:8px; }
+.room-detail-grid.room-detail-solo { grid-template-columns:minmax(0,1fr); max-width:1000px; margin-inline:auto; }
+.room-reserve-action { margin:22px 0 28px; }
+.room-booking-modal > p { margin-top:0; color:#53665a; }
+.room-booking-modal .form-stack { gap:16px; }
+.lux-service-card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:15px; flex-wrap:wrap; }
+.lux-service-cost { display:grid; gap:2px; color:#31563f; }
+.lux-service-cost small { font-size:14px; color:#5d7162; }
+.lux-service-cost strong { font-size:25px; line-height:1.3; white-space:nowrap; }
+.lux-service-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 20px; margin:16px 0; }
+.history-service-card .lux-record-actions { background:transparent; padding:10px 0 0; }
+.lux-service-treatment { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; padding:14px 0; border-bottom:1px solid #e2e7de; }
+.lux-service-treatment h4 { font-size:19px; margin:0; color:#31563f; }
+.lux-service-treatment p { margin:3px 0; font-size:15px; color:#617265; }
+.lux-service-treatment .lux-recipe-list { grid-column:1/-1; }
+.service-booking-summary > .lux-service-summary-fields { grid-column:1/-1; border-top:1px solid #ccd9cb; padding-top:15px; gap:13px; }
+.lux-service-editor .service-booking-summary { border:0; }
+.lux-service-editor .field { background:transparent; border:0; box-shadow:none; padding:0; }
+.lux-service-editor .field > input,.lux-service-editor .field > select { background:#fffdf8; }
+.lux-service-editor .treatment-disclosure { border:1px solid #d8e1d4; border-radius:12px; }
+.lux-service-editor .treatment-disclosure > summary { padding:14px 16px; }
+.lux-service-editor .treatment-body { padding:16px; gap:14px; }
+.lux-remove-treatment { display:inline-flex; align-items:center; gap:6px; border:0; background:transparent; color:#943e40; padding:8px; font-size:14px; cursor:pointer; }
+.lux-service-editor .service-save-bar { bottom:0; }
+@media(max-width:650px) {
+ .lux-record-grid { gap:14px; }.lux-record-header { padding:18px 16px 11px; }.lux-record-content { padding:0 16px 16px; }
+ .lux-detail-hero { padding:16px; }.lux-detail-section dl,.lux-service-facts,.lux-inventory-detail { grid-template-columns:minmax(0,1fr); gap:12px; }
+ .lux-record-actions { padding:10px 12px; }.lux-service-card-head { gap:9px; }
+ .lux-service-editor .service-booking-summary > .lux-service-summary-fields { grid-template-columns:minmax(0,1fr); }
+ .lux-service-editor .service-save-bar { bottom:0; }
+}
+@media(prefers-reduced-motion:reduce) { .lux-record { transition:none; } }
+.lux-service-editor .service-save-bar { position:static; box-shadow:none; padding-top:6px; }
+.lux-record-products .lux-icon-actions button[title="Agregar existencias"] { width:auto; padding:0 8px; background:#e6ede1; }
+.lux-restock-label { font-size:13px; }
+@media(max-width:380px) { .lux-restock-label { display:none; } }

@@ -60,7 +60,7 @@ export function Modal({ title, subtitle, children, onClose, wide = false }) {
     <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <header className="modal-header">
-          <div className="modal-heading"><div className="modal-brand"><Brand compact /></div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+          <div className="modal-heading"><div className="modal-brand"><Brand symbolOnly /></div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
           <button type="button" className="icon-button" aria-label="Cerrar" onClick={onClose}><X size={20} /></button>
         </header>
         {children}

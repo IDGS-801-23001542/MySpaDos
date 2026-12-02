@@ -5,6 +5,7 @@ import {
   BrowserRouter, Navigate, Route, Routes, useLocation,
 } from 'react-router-dom';
 
+import { BookingDraftProvider } from './context/BookingDraftContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { Layout } from './components/Layout.jsx';
@@ -26,6 +27,7 @@ import './styles/main.css';
 import './styles/navigation.css';
 import './styles/polish.css';
 import './styles/audit.css';
+import './styles/catalog-experience.css';
 
 function Protected({ role, children }) {
   const { identity, loading } = useAuth();
@@ -57,7 +59,7 @@ function Protected({ role, children }) {
 function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BookingDraftProvider><BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
@@ -154,7 +156,7 @@ function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
-      </BrowserRouter>
+      </BrowserRouter></BookingDraftProvider>
     </AuthProvider>
   );
 }

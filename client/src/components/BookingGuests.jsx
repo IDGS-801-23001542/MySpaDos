@@ -14,7 +14,7 @@ export function resizeGuests(guests, count) {
 }
 
 /** These are preferences at reservation time, not a charged service. */
-export default function BookingGuests({ guests, onChange, partySize, treatments = [] }) {
+export default function BookingGuests({ guests, onChange, partySize, treatments = [], requireName = true }) {
   function change(index, changes) {
     onChange(guests.map((guest, idx) => idx === index ? { ...guest, ...changes } : guest));
   }
@@ -35,8 +35,8 @@ export default function BookingGuests({ guests, onChange, partySize, treatments 
       {guests.slice(0, partySize).map((guest, index) => (
         <section className="guest-card" key={index}>
           <h4><UserRound size={17} /> {index === 0 ? 'Titular de la reservación' : 'Acompañante'}</h4>
-          <label className="field"><span className="field-label">Nombre completo *</span>
-            <input required maxLength={120} minLength={2} value={guest.name || ''}
+          <label className="field"><span className="field-label">Nombre completo {requireName ? '*' : '(puedes completarlo después)'}</span>
+            <input required={requireName} maxLength={120} minLength={2} value={guest.name || ''}
               onChange={(event) => change(index, { name: event.target.value })}
               placeholder={index === 0 ? 'Nombre del titular' : 'Nombre de tu acompañante'} />
           </label>

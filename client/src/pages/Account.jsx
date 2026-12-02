@@ -4,12 +4,12 @@ import { api, dateLabel, money, shortDate } from '../lib.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { ImageUpload } from '../components/ImageUpload.jsx';
 import { ProfileAvatar } from '../components/ProfileAvatar.jsx';
-import { Alert, Brand, Empty, Field, PageHeader, PrimaryButton, StatusBadge } from '../components/UI.jsx';
+import { Alert, Brand, Empty, Field, PageHeader, PrimaryButton, StatusBadge, Modal } from '../components/UI.jsx';
 
 const sections = {
   bookings: [
-    ['reservas', CalendarDays, 'Próximas y anteriores'],
-    ['historial', History, 'Historial de servicios'],
+    ['reservas', CalendarDays, 'Próximas citas'],
+    ['anteriores', History, 'Historial de experiencias'],
   ],
   profile: [
     ['perfil', UserRound, 'Mis datos'],
@@ -23,6 +23,8 @@ export default function AccountPage({ mode = 'bookings' }) {
   const [tab, setTab] = useState(mode === 'profile' ? 'perfil' : 'reservas');
   const [reservations, setReservations] = useState([]);
   const [services, setServices] = useState([]);
+  const [treatments, setTreatments] = useState([]);
+  const [detail, setDetail] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,8 +42,15 @@ export default function AccountPage({ mode = 'bookings' }) {
     if (mode !== 'bookings') return;
     api('/reservations').then(setReservations).catch((failure) => setError(failure.message));
     api('/services').then(setServices).catch((failure) => setError(failure.message));
+    api('/public/treatments').then(setTreatments).catch(() => {});
   }, [mode]);
 
+  const upcoming = item => item.status === 'PENDIENTE' && (!item.endAt || new Date(item.endAt) > new Date());
+  const visibleReservations = reservations.filter(item => tab === 'reservas' ? upcoming(item) : !upcoming(item));
+  // Services without a visible reservation remain accessible, including older records.
+  const standaloneServices = services.filter(service => !reservations.some(item => service.reservationId != null && String(item.id) === String(service.reservationId)));
+  const related = item => services.filter(service => service.reservationId != null && String(service.reservationId) === String(item.id));
+  const requested = id => treatments.find(t => String(t.id) === String(id))?.name || `Tratamiento #${id}`;
   const fullname = [identity?.profile?.name, identity?.profile?.lastName].filter(Boolean).join(' ');
 
   async function cancelBooking(id) {
@@ -143,70 +152,30 @@ export default function AccountPage({ mode = 'bookings' }) {
       <Alert>{error}</Alert>
       {message && <Alert type="success">{message}</Alert>}
 
-      {mode === 'bookings' && tab === 'reservas' && (
-        <div className="reservation-list">
-          {reservations.length ? reservations.map((item) => (
-            <article className="reservation-card" key={item.id}>
-              <div className="reservation-icon"><TicketCheck size={25} strokeWidth={1.55} /></div>
-              <div className="reservation-main">
-                <div className="reservation-heading"><h3>{item.roomName}</h3><StatusBadge value={item.status} /></div>
-                <p>{item.branchName}</p>
-                {item.guests?.length > 0 && <div className="guest-prefs-note">
-                  {item.guests.map((guest, index) => (
-                    <div key={index}><strong>{index === 0 ? 'Titular' : 'Acompañante'}:</strong> {guest.name}
-                      {guest.treatmentIds?.length ? ` · ${guest.treatmentIds.length} tratamiento(s) solicitado(s)` : ''}
-                    </div>
-                  ))}
-                </div>}
-                <div className="reservation-meta">
-                  <span><CalendarDays size={16} /> {shortDate(item.date)}</span>
-                  <span><Clock3 size={16} /> {item.scheduleText} · {item.partySize || 1} persona(s)</span>
-                </div>
-              </div>
-              {item.status === 'PENDIENTE' && (!item.endAt || new Date(item.endAt) > new Date()) && (
-                <button className="button button-danger-outline" disabled={busy} onClick={() => cancelBooking(item.id)}>
-                  Cancelar
-                </button>
-              )}
-            </article>
-          )) : (
-            <Empty icon={Compass} title="Aún no tienes reservaciones" description="Explora nuestras salas y reserva tu primer momento de calma." />
-          )}
+      {mode === 'bookings' && ['reservas', 'anteriores'].includes(tab) && (
+        <div className="experience-grid">
+          {visibleReservations.map(item => <article className="experience-card" key={item.id}>
+            <div className="experience-top"><span><CalendarDays size={18}/> {shortDate(item.date)}</span><StatusBadge value={item.status}/></div>
+            <div className="experience-body"><h3>{item.roomName}</h3><p>{item.branchName}</p><p className="experience-time"><Clock3 size={17}/> {item.scheduleText} · {item.partySize || 1} persona(s)</p>
+              {related(item).length > 0 && <p className="experience-note">{related(item).reduce((sum, service) => sum + (service.treatments || []).length, 0)} tratamiento(s) realizado(s)</p>}
+            </div><div className="experience-actions"><button type="button" className="button button-outline" onClick={() => setDetail({ booking: item })}>Ver experiencia</button>{upcoming(item) && <button className="text-link cancel-experience" disabled={busy} onClick={() => cancelBooking(item.id)}>Cancelar</button>}</div>
+          </article>)}
+        {tab === 'anteriores' && standaloneServices.map(service => <article className="experience-card" key={`service-${service.id}`}>
+          <div className="experience-top"><span><CalendarDays size={18}/> {dateLabel(service.dateTime)}</span></div><div className="experience-body"><h3>{service.roomName}</h3><p>{service.branchName}</p><p>Atendió: {service.employeeName}</p><p className="experience-note">{(service.treatments || []).length} tratamiento(s) · {money(service.totalCost)} en insumos</p></div><div className="experience-actions"><button type="button" className="button button-outline" onClick={() => setDetail({ service })}>Ver experiencia</button></div>
+        </article>)}
+        {!(visibleReservations.length || (tab === 'anteriores' && standaloneServices.length)) && <div className="experience-empty"><Empty icon={Compass} title={tab === 'reservas' ? 'No tienes próximas citas' : 'Todavía no hay experiencias anteriores'} description="Aquí podrás consultar los detalles de cada visita."/></div>}
         </div>
       )}
-
-      {mode === 'bookings' && tab === 'historial' && (
-        <div className="service-history">
-          {services.length ? services.map((service) => (
-            <article className="surface-card" key={service.id}>
-              <div className="service-title-row">
-                <div>
-                  <span className="eyebrow">SERVICIO #{service.id}</span>
-                  <h3>{service.roomName}</h3>
-                  <p>{dateLabel(service.dateTime)} · {service.employeeName}</p>
-                </div>
-                <strong>{money(service.totalCost)}</strong>
-              </div>
-              <details className="service-expand"><summary><span>{service.treatments.length} tratamiento(s)</span><span className="service-expand-label" /></summary>
-              {service.treatments.map((line, index) => (
-                <div key={index} className="service-line">
-                  <strong>{line.guestName ? `${line.guestName} · ` : ''}{line.name}</strong><span>{money(line.totalCost)}</span>
-                  <ul>{line.products.map((product, j) => (
-                    <li key={j}>{product.name} · {product.quantity} × {money(product.unitCost)} = {money(product.totalCost)}</li>
-                  ))}</ul>
-                </div>
-              ))}
-              </details>
-            </article>
-          )) : (
-            <Empty title="Todavía no has recibido servicios" description="Cuando completes una experiencia podrás consultar sus tratamientos y costos." />
-          )}
-        </div>
-      )}
+      {detail && <Modal wide title={detail.booking?.roomName || detail.service?.roomName || 'Detalle de experiencia'} subtitle={detail.booking ? `${shortDate(detail.booking.date)} · ${detail.booking.scheduleText}` : dateLabel(detail.service.dateTime)} onClose={() => setDetail(null)}>
+        {detail.booking && <><div className="experience-summary"><div><h3>{detail.booking.branchName}</h3><p>{detail.booking.partySize || 1} persona(s)</p></div><StatusBadge value={detail.booking.status}/></div>
+          <section className="experience-detail-section"><h3>Tratamientos solicitados</h3>{detail.booking.guests?.length ? detail.booking.guests.map((guest, i) => <div className="experience-detail-row" key={i}><strong>{guest.name}</strong><span>{(guest.treatmentIds || []).map(requested).join(' · ') || 'Sin preferencias registradas'}</span></div>) : <p>Sin información de asistentes.</p>}</section></>}
+        <section className="experience-detail-section"><h3>Tratamientos realizados</h3>{(detail.service ? [detail.service] : related(detail.booking)).length ? (detail.service ? [detail.service] : related(detail.booking)).map(service => <div className="experience-service" key={service.id}><div className="experience-detail-row"><strong>{service.employeeName}</strong><span>{dateLabel(service.dateTime)}</span></div>{(service.treatments || []).map((line, i) => <details className="service-expand" key={i}><summary><span>{line.guestName ? `${line.guestName} · ` : ''}{line.name}</span><strong>{money(line.totalCost)}</strong></summary><ul className="experience-products">{(line.products || []).map((product,j) => <li key={j}>{product.name} · {product.quantity} × {money(product.unitCost)} = {money(product.totalCost)}</li>)}</ul></details>)}<div className="experience-detail-row"><span>Costo registrado de insumos</span><strong>{money(service.totalCost)}</strong></div></div>) : <p className="muted">Todavía no hay servicios relacionados con esta reservación.</p>}</section>
+        <div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setDetail(null)}>Cerrar</button></div>
+      </Modal>}
 
       {mode === 'profile' && tab === 'perfil' && (
         <form className="surface-card form-grid" onSubmit={saveProfile}>
-          <div className="field-full inline-form-heading"><Brand compact /><div><h2>Datos de mi cuenta</h2><p>Mantén tu información de contacto actualizada.</p></div></div>
+          <div className="field-full inline-form-heading"><Brand symbolOnly /><div><h2>Datos de mi cuenta</h2><p>Mantén tu información de contacto actualizada.</p></div></div>
           <div className="field-full">
             <Field label="Mi fotografía" hint="Puedes agregar o cambiar tu foto de perfil.">
               <ImageUpload
@@ -239,7 +208,7 @@ export default function AccountPage({ mode = 'bookings' }) {
 
       {mode === 'profile' && tab === 'clave' && (
         <form className="surface-card form-stack narrow-form" onSubmit={changePassword}>
-          <div className="inline-form-heading"><Brand compact /><div><h2>Protege tu cuenta</h2><p>Actualiza tu contraseña de acceso.</p></div></div>
+          <div className="inline-form-heading"><Brand symbolOnly /><div><h2>Protege tu cuenta</h2><p>Actualiza tu contraseña de acceso.</p></div></div>
           <Field label="Contraseña actual">
             <input type="password" required autoComplete="current-password" value={passwords.current} onChange={(e) => setPasswords({ ...passwords, current: e.target.value })} />
           </Field>

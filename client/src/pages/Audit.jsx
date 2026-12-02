@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ClipboardList, Clock, BarChart3, CheckCircle, RefreshCw, ArrowUpRight, Wallet } from 'lucide-react';
+import { CalendarDays, ClipboardList, Clock, CheckCircle, RefreshCw, ArrowUpRight, Wallet } from 'lucide-react';
 import { api, money, shortDate } from '../lib.js';
 import { Alert, Field, PageHeader, Spinner } from '../components/UI.jsx';
 
@@ -17,24 +17,34 @@ function Delta({ now, before, currency = false }) {
 function Metric({ icon: Icon, label, value, now, before, currency, tone }) {
   return <article className={`audit-metric audit-tone-${tone}`}><div className="audit-metric-top"><span>{label}</span><Icon size={24} /></div><strong>{value}</strong><Delta now={now} before={before} currency={currency} /></article>;
 }
-function BookingChart({ rows, title, caption, future = false }) {
-  const activeSeries = future ? [['pending', 'Reservadas']] : series.filter(([key]) => key !== 'other' || rows.some(row => row.other));
-  const max = Math.max(1, ...rows.map(row => future ? row.pending : row.total));
-  return <section className="audit-panel"><div className="audit-panel-heading"><div><h2>{title}</h2><p>{caption}</p></div><BarChart3 size={25} /></div>
-    <div className="audit-legend">{activeSeries.map(([key, label]) => <span key={key}><i className={`audit-swatch audit-bar-${key}`} />{label}</span>)}</div>
-    <div className="audit-chart" role="list" aria-label={title}>{rows.map(row => <div role="listitem" className="audit-chart-row" key={row.date}>
-      <span>{compactDate(row.date)}</span><div className="audit-bar-track" aria-label={activeSeries.map(([k,l]) => `${l}: ${row[k]}`).join(', ')}>
-        {activeSeries.map(([key, label]) => row[key] > 0 && <span key={key} title={`${label}: ${num(row[key])}`} className={`audit-bar-${key}`} style={{ width: `${row[key] / max * 100}%` }} />)}
-      </div><strong>{num(future ? row.pending : row.total)}</strong>
-    </div>)}</div>
-    <details className="audit-data"><summary>Ver cifras exactas por día</summary><div className="audit-table-wrap"><table><thead><tr><th>Fecha</th>{activeSeries.map(([key,label]) => <th key={key}>{label}</th>)}<th>Total</th></tr></thead><tbody>{rows.map(row => <tr key={row.date}><td>{compactDate(row.date)}</td>{activeSeries.map(([key]) => <td key={key}>{num(row[key])}</td>)}<td>{num(future ? row.pending : row.total)}</td></tr>)}</tbody></table></div></details>
+const colors = { attended:'#315943', pending:'#96764e', canceled:'#aa675d', noShow:'#7b6c83', other:'#879188' };
+function ExactTable({ rows, columns }) {
+  return <details className="audit-data"><summary>Consultar cifras exactas</summary><div className="audit-table-wrap"><table><thead><tr><th>Fecha</th>{columns.map(([key,label]) => <th key={key}>{label}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.date}><td>{shortDate(row.date)}</td>{columns.map(([key]) => <td key={key}>{key === 'cost' ? money(row[key]) : num(row[key])}</td>)}</tr>)}</tbody></table></div></details>;
+}
+function StatusDonut({ totals }) {
+  const total = series.reduce((sum,[key]) => sum + Number(totals[key] || 0), 0);
+  let offset = 0;
+  return <section className="audit-panel"><div className="audit-panel-heading"><div><h2>Distribución de estados</h2><p>Estado actual de las citas del periodo.</p></div></div>
+    <div className="audit-donut-layout"><svg className="audit-donut" viewBox="0 0 200 200" role="img" aria-label={`Total: ${num(total)} reservaciones`}><circle cx="100" cy="100" r="77" stroke="#e9e4da" strokeWidth="26" fill="none"/>{series.map(([key,label]) => {const value = Number(totals[key] || 0); const size = total ? 100 * value / total : 0; const start = offset; offset += size; return size > 0 && <circle key={key} cx="100" cy="100" r="77" pathLength="100" stroke={colors[key]} strokeWidth="26" fill="none" strokeDasharray={`${size} ${100-size}`} strokeDashoffset={-start} transform="rotate(-90 100 100)"><title>{label}: {num(value)}</title></circle>;})}<text x="100" y="99" textAnchor="middle" className="donut-number">{num(total)}</text><text x="100" y="119" textAnchor="middle" className="donut-label">reservaciones</text></svg>
+      <div className="audit-donut-legend">{series.filter(([key]) => key !== 'other' || totals.other).map(([key,label]) => <div key={key}><i style={{background:colors[key]}}/><span>{label}</span><strong>{num(totals[key])}</strong></div>)}</div></div>
   </section>;
 }
-function CostChart({ rows }) {
-  const max = Math.max(1, ...rows.map(row => row.cost));
-  return <section className="audit-panel"><div className="audit-panel-heading"><div><h2>Servicios y costo de insumos</h2><p>Por fecha de atención registrada; no son ventas ni ingresos.</p></div><Wallet size={25}/></div>
-    <div className="audit-chart audit-cost-chart" role="list" aria-label="Costos diarios">{rows.map(row => <div className="audit-cost-row" key={row.date} role="listitem"><div><strong>{compactDate(row.date)}</strong><span>{num(row.services)} servicio(s)</span><b>{money(row.cost)}</b></div><div className="audit-bar-track"><span className="audit-bar-cost" style={{width:`${Math.max(0,row.cost)/max*100}%`}} /></div></div>)}</div>
-    <Link className="button button-outline" to="/personal/servicios">Abrir historial completo <ArrowUpRight size={18}/></Link>
+function Trend({ rows, title, caption, valueKey, currency = false, bars = false, columns }) {
+  const values = rows.map(row => Math.max(0, Number(row[valueKey] || 0)));
+  const raw = Math.max(1, ...values), magnitude = 10 ** Math.floor(Math.log10(raw)), step = Math.max(currency ? .01 : 1, Math.ceil(raw / 4 / magnitude * 10) * magnitude / 10);
+  const top = Math.ceil(raw / step) * step;
+  const W = 640, H = 250, left = currency ? 108 : 48, right = 25, baseline = 202, plot = W-left-right;
+  const x = i => left + plot*(i+.5)/Math.max(1,rows.length), y = v => baseline - v/top*166;
+  const points = values.map((v,i) => `${x(i)},${y(v)}`).join(' ');
+  const labelEvery = Math.max(1, Math.ceil(rows.length/6));
+  const ticks = Array.from({length:Math.round(top/step)+1},(_,i)=>i*step);
+  return <section className="audit-panel"><div className="audit-panel-heading"><div><h2>{title}</h2><p>{caption}</p></div></div>
+    {rows.length ? <div className="audit-plot-scroll" tabIndex={0} aria-label="Gráfico desplazable"><svg className="audit-plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
+      {ticks.map(v => <g key={v}><line x1={left} x2={W-right} y1={y(v)} y2={y(v)} className="chart-grid"/><text x={left-10} y={y(v)+5} textAnchor="end" className="chart-label">{currency ? money(v) : num(v)}</text></g>)}
+      {bars ? values.map((v,i) => <rect key={rows[i].date} x={x(i)-Math.min(19,plot/rows.length*.28)} y={y(v)} width={Math.min(38,plot/rows.length*.56)} height={baseline-y(v)} rx="2" fill="#52735c"><title>{shortDate(rows[i].date)}: {num(v)}</title></rect>) : <><polygon points={`${x(0)},${baseline} ${points} ${x(values.length-1)},${baseline}`} fill="#e1e9de"/><polyline points={points} fill="none" stroke="#315943" strokeWidth="3" strokeLinejoin="round"/>{values.map((v,i) => <circle key={rows[i].date} cx={x(i)} cy={y(v)} r="3.8" fill="#315943"><title>{shortDate(rows[i].date)}: {currency ? money(v) : num(v)}</title></circle>)}</>}
+      {rows.map((row,i) => (i%labelEvery===0 || (i===rows.length-1 && i%labelEvery>1)) && <text key={row.date} x={x(i)} y={baseline+24} textAnchor="middle" className="chart-label">{compactDate(row.date)}</text>)}
+    </svg></div> : <p className="muted">Sin datos en el periodo.</p>}
+    <ExactTable rows={rows} columns={columns}/>
   </section>;
 }
 export default function AuditPage() {
@@ -68,10 +78,12 @@ export default function AuditPage() {
       <div className="audit-range"><div><h2>{rangeLabel(data.range.from, data.range.to)}</h2><p>Comparación: {rangeLabel(data.range.previousFrom, data.range.previousTo)}</p></div><span>Hora de León · {new Intl.DateTimeFormat('es-MX',{dateStyle:'short',timeStyle:'short',timeZone:'America/Mexico_City'}).format(new Date(data.generatedAt))}</span></div>
       <div className="audit-metrics"><Metric icon={CalendarDays} tone="sage" label="Reservaciones" value={num(current.total)} now={current.total} before={prev.total}/><Metric icon={CheckCircle} tone="green" label="Citas atendidas" value={num(current.attended)} now={current.attended} before={prev.attended}/><Metric icon={ClipboardList} tone="sand" label="Servicios registrados" value={num(current.services)} now={current.services} before={prev.services}/><Metric icon={Wallet} tone="rose" label="Costo de insumos" value={money(current.cost)} now={current.cost} before={prev.cost} currency/></div>
       <section className="audit-attention"><div className="audit-attention-icon"><Clock size={30}/></div><div><span className="eyebrow">ASISTENCIA · SIN LÍMITE DE ANTIGÜEDAD</span><h2>{num(data.overdueCount)} citas vencidas por revisar</h2><p>{data.oldAutoCount > 0 ? `${num(data.oldAutoCount)} fueron marcadas automáticamente por una versión anterior. ` : ''}Confirma su asistencia desde los avisos o registra el servicio si sí se realizó. Este conteo es independiente del periodo seleccionado. Los avisos abarcan todas las sucursales a las que tienes acceso.</p></div><div className="audit-review-actions">{data.overdueCount > 0 && <button type="button" className="button button-primary" onClick={() => window.dispatchEvent(new Event('myspa:review-attendance'))}>Revisar avisos ahora</button>}<Link className="button button-outline" to="/personal/reservaciones">Abrir reservaciones <ArrowUpRight size={18}/></Link></div></section>
-      <div className="audit-charts"><BookingChart rows={data.current.rows} title="Estado de las reservaciones" caption="Cada barra representa las citas de ese día y su estado actual."/><CostChart rows={data.current.rows}/></div>
-      <div className="audit-summary"><span><strong>{num(current.pending)}</strong> pendientes</span><span><strong>{num(current.canceled)}</strong> canceladas</span><span><strong>{num(current.noShow)}</strong> no asistió{current.automatic > 0 && <small> ({num(current.automatic)} por confirmar)</small>}</span></div>
+      <div className="audit-charts"><StatusDonut totals={current}/><Trend rows={data.current.rows} title="Tendencia de reservaciones" caption="Citas por fecha, según el periodo seleccionado." valueKey="total" columns={[["total","Total"],...series]}/></div>
+      <Trend rows={data.current.rows} title="Costo de insumos" caption="Por fecha de atención registrada. No representa ventas ni ingresos." valueKey="cost" currency columns={[["services","Servicios"],["cost","Costo de insumos"]]}/>
+      <Link className="text-link" to="/personal/servicios">Abrir historial completo <ArrowUpRight size={18}/></Link>
+      {current.automatic > 0 && <p className="muted">{num(current.automatic)} ausencias automáticas del periodo requieren confirmación.</p>}
       <section className="audit-upcoming"><div><span className="eyebrow">PLANIFICA LO QUE VIENE</span><h2>{num(data.upcomingCount)} citas futuras</h2><p>{num(data.todayRemaining)} todavía por comenzar hoy · {num(data.upcoming.totals.pending)} entre mañana y los próximos siete días.</p></div><Link className="button button-light" to="/personal/reservaciones">Abrir agenda <ArrowUpRight size={18}/></Link></section>
-      <BookingChart rows={data.upcoming.rows} title="Agenda de los próximos 7 días" caption="Desde mañana, solo reservaciones pendientes; no es una predicción." future/>
+      <Trend rows={data.upcoming.rows} title="Agenda de los próximos 7 días" caption="Desde mañana, solo reservaciones pendientes; no es una predicción." valueKey="pending" bars columns={[["pending","Reservadas"]]}/>
       <p className="audit-footnote">Este informe refleja los registros y estados actuales. No reconstruye eliminaciones ni conserva versiones históricas de cada modificación.</p>
     </>}
   </div>;

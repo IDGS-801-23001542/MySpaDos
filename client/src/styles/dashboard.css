@@ -2,19 +2,19 @@
 .overview-page { --overview-green: #294e3b; }
 .overview-page .page-header { margin-bottom: 22px; }
 .overview-page .page-header p { max-width: 650px; }
-.overview-hero { background: linear-gradient(115deg, #264d3b 0%, #38674e 57%, #729278 125%); border-radius: 26px; color: #fffaf0; padding: clamp(24px, 3.3vw, 44px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 290px); align-items: center; gap: 26px; overflow: hidden; position: relative; }
+.overview-hero { background: #315943; border-radius: 26px; color: #fffaf0; padding: clamp(24px, 3.3vw, 44px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 290px); align-items: center; gap: 26px; overflow: hidden; position: relative; }
 .overview-hero::after { content: ''; pointer-events: none; position: absolute; width: 360px; height: 360px; right: -170px; top: -190px; border: 1px solid #ffffff29; border-radius: 50%; box-shadow: 0 0 0 34px #ffffff08, 0 0 0 94px #ffffff07; }
 .overview-hero-content { position: relative; z-index: 1; }
-.overview-hero-kicker { display: inline-flex; align-items: center; gap: 9px; font-size: 10px; color: #e8dec2; letter-spacing: .19em; font-weight: 800; }
+.overview-hero-kicker { display: inline-flex; align-items: center; gap: 9px; font-size: 14px; color: #e8dec2; letter-spacing: .19em; font-weight: 800; }
 .overview-hero h2 { font-size: clamp(30px, 3.2vw, 46px); max-width: 620px; line-height: 1.14; margin: 13px 0; color: #fff9ed; }
-.overview-hero p { color: #e1e9db; font-size: 12px; text-transform: capitalize; }
+.overview-hero p { color: #e1e9db; font-size: 16px; text-transform: capitalize; }
 .overview-hero-button { margin-top: 24px; background: #fcf8ed; color: #2c503b; min-height: 45px; }
 .overview-hero-button:hover { background: #eee6d7; }
 .overview-hero-highlight { z-index: 1; border: 1px solid #ffffff35; border-radius: 24px; padding: 23px 25px; background: #ffffff15; backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .overview-hero-highlight > svg { color: #f3e4bd; margin-bottom: 7px; }
-.overview-hero-highlight span { font-size: 11px; color: #f0ebdb; font-weight: 600; }
+.overview-hero-highlight span { font-size: 16px; color: #f0ebdb; font-weight: 600; }
 .overview-hero-highlight strong { font-family: 'Playfair Display', Georgia, serif; font-size: 59px; font-weight: 500; line-height: 1; }
-.overview-hero-highlight small { color: #e2e8dd; font-size: 10px; }
+.overview-hero-highlight small { color: #e2e8dd; font-size: 15px; }
 .overview-attention { margin-top: 16px; display: flex; align-items: center; gap: 13px; background: #fff5dc; border: 1px solid #ebd8a5; color: #7a5b27; border-radius: 16px; padding: 15px 19px; }
 .overview-attention p { flex: 1; font-size: 12px; }
 .overview-attention a { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; white-space: nowrap; }

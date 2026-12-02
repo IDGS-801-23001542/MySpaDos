@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Eye, MapPin, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { ImageUpload } from '../components/ImageUpload.jsx';
-import { ProfileAvatar } from '../components/ProfileAvatar.jsx';
+import { CatalogCard, CatalogDetails } from '../components/CatalogPresentation.jsx';
 import { PlaceAddressPicker } from '../components/PlaceAddressPicker.jsx';
 import { api, money, pretty } from '../lib.js';
 import { useDebounce } from '../hooks/useDebounce.js';
@@ -153,7 +153,7 @@ export default function CatalogPage({ resource }) {
     finally { setBusy(false); }
   }
 
-  const labels = Object.fromEntries(config.fields.map((field) => [field.key, field.label]));
+  
   return <div className="staff-view">
     <PageHeader eyebrow="GESTIÓN DE CATÁLOGOS" title={config.title} subtitle={config.caption} actions={<button className="button button-primary" onClick={openNew}><Plus size={18} /> Nuevo {config.singular}</button>} />
     <div className="surface-card table-shell"><div className="table-toolbar">
@@ -167,34 +167,8 @@ export default function CatalogPage({ resource }) {
           también se descuentan al registrar servicios.
         </p>
       )}
-      {items.length ? <div className="table-responsive"><table className="data-table"><thead><tr>{config.columns.map((key) => <th key={key}>{labels[key] || pretty(key)}</th>)}<th>Acciones</th></tr></thead><tbody>
-        {items.map((record) => <tr key={record.id}>{config.columns.map((key) => <td key={key} data-label={labels[key] || pretty(key)}>{key === 'status' ? <StatusBadge value={record.status} />
-          : key === 'branchId' ? branchNames.get(record.branchId) || `#${record.branchId}`
-          : key === 'usePrice' ? money(record.usePrice)
-          : key === 'trackStock' ? (record.trackStock === false ? 'Reutilizable' : 'Consumible')
-          : key === 'stock' ? <span className={Number(record.stock || 0) <= Number(record.minStock || 0) ? 'stock-low' : 'stock-ok'}>
-            {record.stock ?? 0} {Number(record.stock || 0) <= Number(record.minStock || 0) ? '· Reponer' : ''}
-          </span> : displayValue(record[key])}</td>)}
-          <td data-label="Acciones">
-            <div className="table-actions">
-              {resource === 'products' && record.status === 'ACTIVO' && (
-                <button
-                  type="button"
-                  className="inventory-add-button"
-                  title="Agregar más unidades al inventario"
-                  aria-label={`Agregar existencias de ${record.name}`}
-                  onClick={() => openRestock(record)}
-                >
-                  <Plus size={16} /> Agregar existencias
-                </button>
-              )}
-              <button title="Detalles" aria-label="Ver detalles" onClick={() => setView(record)}><Eye size={17} /></button>
-              <button title="Editar" aria-label="Editar" onClick={() => openEdit(record)}><Pencil size={17} /></button>
-              <button title="Eliminar" aria-label="Eliminar" disabled={busy || record.status === 'INACTIVO'} onClick={() => remove(record)}><Trash2 size={17} /></button>
-            </div>
-          </td>
-        </tr>)}
-      </tbody></table></div> : <Empty title="No hay registros para mostrar" description="Crea el primer registro o cambia la búsqueda." />}
+      {items.length ? <div className={`lux-record-grid lux-grid-${resource}`}>{items.map(record => <CatalogCard key={record.id} resource={resource} record={record} branches={branchNames} busy={busy} onView={() => setView(record)} onEdit={() => openEdit(record)} onRemove={() => remove(record)} onRestock={() => openRestock(record)}/>)}</div> : <Empty title="No hay registros para mostrar" description="Crea el primer registro o cambia la búsqueda." />}
+
     </div>
     {edit && <Modal wide title={edit === 'new' ? `Nuevo ${config.singular}` : `Editar ${config.singular}`} subtitle="Los campos marcados con * son obligatorios." onClose={() => setEdit(null)}>
       <form className="form-grid" onSubmit={save}><div className="field-full"><Alert>{error}</Alert></div>
@@ -211,7 +185,7 @@ export default function CatalogPage({ resource }) {
         )}
         {config.fields
           .filter((field) => !(resource === 'products' && edit !== 'new' && field.key === 'stock'))
-          .map((field) => <Field key={field.key} label={`${field.label}${field.required && !(field.type === 'password' && edit !== 'new') ? ' *' : ''}`} full={['textarea', 'image', 'recipe'].includes(field.type)}>
+          .map((field) => <Fragment key={field.key}>{['employees','clients'].includes(resource) && ['name','position','username','status'].includes(field.key) && <div className="field-full lux-form-heading"><h3>{{name:'Datos personales',position:'Información laboral',username:'Acceso a la cuenta',status:'Disponibilidad'}[field.key]}</h3></div>}<Field label={`${field.label}${field.required && !(field.type === 'password' && edit !== 'new') ? ' *' : ''}`} full={['textarea', 'image', 'recipe'].includes(field.type)}>
           {field.type === 'select' ? <select required={field.required} value={form[field.key] ?? ''} onChange={(e) => update(field.key, e.target.value)}>{field.options.map(([v, label]) => <option value={v} key={v}>{label}</option>)}</select>
             : field.type === 'branch' ? <select required value={form[field.key] || ''} onChange={(e) => update(field.key, e.target.value)}><option value="">Selecciona una sucursal</option>{branches.filter((b) => b.status === 'ACTIVO').map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
               : field.type === 'recipe' ? <div className="recipe-editor">
@@ -229,8 +203,8 @@ export default function CatalogPage({ resource }) {
               : field.type === 'checkbox' ? <input type="checkbox" checked={Boolean(form[field.key])} onChange={(e) => update(field.key, e.target.checked)} />
               : field.type === 'textarea' ? <textarea required={field.required} rows={3} value={form[field.key] || ''} onChange={(e) => update(field.key, e.target.value)} />
                 : field.type === 'image' ? <ImageUpload value={form[field.key]} onChange={(url) => update(field.key, url)} label="Subir fotografía" />
-                  : <input type={field.type} step={field.type === 'number' ? 'any' : undefined} required={field.required && !(field.type === 'password' && edit !== 'new')} minLength={field.type === 'password' ? 10 : undefined} value={form[field.key] ?? ''} onChange={(e) => update(field.key, e.target.value)} placeholder={field.type === 'password' && edit !== 'new' ? 'Dejar vacío para conservar' : ''} />}
-        </Field>)}
+                  : <input type={field.type} autoComplete={field.type === 'password' ? 'new-password' : field.key === 'username' ? 'off' : undefined} step={field.type === 'number' ? 'any' : undefined} required={field.required && !(field.type === 'password' && edit !== 'new')} minLength={field.type === 'password' ? 10 : undefined} value={form[field.key] ?? ''} onChange={(e) => update(field.key, e.target.value)} placeholder={field.type === 'password' && edit !== 'new' ? 'Dejar vacío para conservar' : ''} />}
+        </Field></Fragment>)}
         <div className="modal-actions field-full"><button type="button" className="button button-outline" onClick={() => setEdit(null)}>Cancelar</button><PrimaryButton type="submit" busy={busy}>Guardar {config.singular}</PrimaryButton></div>
       </form>
     </Modal>}
@@ -277,29 +251,9 @@ export default function CatalogPage({ resource }) {
       </Modal>
     )}
     {view && <Modal wide title={`Detalle de ${config.singular}`} onClose={() => setView(null)}>
-      {['employees', 'clients'].includes(resource) ? (
-        <div className="person-detail-heading">
-          <ProfileAvatar
-            className="person-detail-avatar"
-            photoUrl={view.photoUrl}
-            name={[view.name, view.lastName].filter(Boolean).join(' ') || 'persona'}
-            iconSize={52}
-          />
-          <div>
-            <h3>{[view.name, view.lastName, view.secondLastName].filter(Boolean).join(' ')}</h3>
-            <p>{resource === 'employees' ? 'Fotografía del personal' : 'Fotografía del cliente'}</p>
-          </div>
-        </div>
-      ) : view.photoUrl ? (
-        <div className="detail-hero-photo">
-          <img src={view.photoUrl} alt={`Fotografía de ${view.name}`} />
-        </div>
-      ) : null}
-      <div className="detail-list">{Object.entries(view).filter(([key]) => !['_id', 'passwordHash', 'photoUrl'].includes(key)).map(([key, value]) => <div key={key}><strong>{labels[key] || pretty(key)}</strong><span>{key === 'status' ? <StatusBadge value={value} />
-                  : key === 'photoUrl' ? (value ? <img className="detail-photo" src={value} alt={`Fotografía de ${view.name || 'registro'}`} /> : 'Sin fotografía')
-                  : key === 'defaultProducts' ? (value?.length ? value.map((entry) => `${products.find((product) => product.id === Number(entry.productId))?.name || `Producto #${entry.productId}`} × ${entry.quantity}`).join(', ') : 'Sin productos predeterminados')
-                  : String(value ?? '—')}</span></div>)}</div>
+      <CatalogDetails resource={resource} record={view} branches={branchNames} products={products}/>
       {resource === 'branches' && <div className="map-frame"><iframe title="Localización en Google Maps" loading="lazy" src={`https://maps.google.com/maps?q=${view.latitude},${view.longitude}&z=14&output=embed`} /></div>}
+      <div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setView(null)}>Cerrar</button><button type="button" className="button button-primary" onClick={() => { openEdit(view); setView(null); }}>Editar {config.singular}</button></div>
     </Modal>}
   </div>;
 }

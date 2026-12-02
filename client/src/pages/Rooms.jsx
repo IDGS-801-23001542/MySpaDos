@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowUpRight, CalendarDays, Clock3,
   MapPin, Search, ShieldCheck, WifiOff,
 } from 'lucide-react';
 import { api, localDateISO } from '../lib.js';
+import { useBookingDraft } from '../context/BookingDraftContext.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useOnlineStatus } from '../hooks/useOnlineStatus.js';
 import { useDebounce } from '../hooks/useDebounce.js';
 import BookingGuests, { initialGuests, resizeGuests } from '../components/BookingGuests.jsx';
-import { Alert, Brand, Empty, Field, PageHeader, PrimaryButton, Spinner } from '../components/UI.jsx';
+import { Alert, Brand, Empty, Field, PageHeader, PrimaryButton, Spinner, Modal } from '../components/UI.jsx';
 
 import RoomArtwork from '../components/RoomArtwork.jsx';
 
@@ -95,15 +96,24 @@ export default function RoomsPage() {
 
 export function RoomPage() {
   const { id } = useParams();
+  return <RoomBooking key={id} id={id} />;
+}
+
+function RoomBooking({ id }) {
+  const draft = useBookingDraft();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [restored] = useState(() => location.state?.restoreBooking && String(draft.current?.roomId) === id ? draft.current : null);
+  const [bookingOpen, setBookingOpen] = useState(Boolean(restored));
   const { identity } = useAuth();
   const online = useOnlineStatus();
   const [room, setRoom] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(restored?.date || '');
   const [slots, setSlots] = useState([]);
-  const [scheduleId, setScheduleId] = useState('');
-  const [partySize, setPartySize] = useState(1);
-  const [guests, setGuests] = useState(() => initialGuests(identity?.profile));
+  const [scheduleId, setScheduleId] = useState(restored?.scheduleId || '');
+  const [partySize, setPartySize] = useState(restored?.partySize || 1);
+  const [guests, setGuests] = useState(() => restored?.guests || initialGuests(identity?.profile));
   const [treatments, setTreatments] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -113,20 +123,24 @@ export function RoomPage() {
   useEffect(() => {
     let cancelled = false;
     setRoom(null);
-    setDate('');
-    setScheduleId('');
-    setPartySize(1);
-    setGuests(initialGuests(identity?.profile));
     setError('');
     setSuccess('');
     setLoading(true);
     api(`/public/rooms/${id}`)
-      .then((value) => { if (!cancelled) setRoom(value); })
+      .then((value) => { if (!cancelled) { setRoom(value); if ((value.capacity || 1) < 2) { setPartySize(1); setGuests(current => resizeGuests(current, 1)); } } })
       .catch((reason) => { if (!cancelled) setError(reason.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [id, online, identity?.user?.id]);
+  }, [id, online]);
 
+  useEffect(() => {
+    if (restored) draft.current = null;
+  }, [restored, draft]);
+  useEffect(() => {
+    if (!identity?.profile) return;
+    const titular = initialGuests(identity.profile)[0];
+    setGuests(current => current.map((guest, i) => i === 0 ? { ...guest, name: guest.name || titular.name, phone: guest.phone || titular.phone } : guest));
+  }, [identity?.profile]);
   useEffect(() => {
     if (!online) { setTreatments([]); return undefined; }
     let cancelled = false;
@@ -137,12 +151,14 @@ export function RoomPage() {
   }, [online]);
 
   useEffect(() => {
-    if (!online || !date) { setSlots([]); setScheduleId(''); return undefined; }
+    if (!online || !date) { setSlots([]); return undefined; }
     let cancelled = false;
-    setScheduleId('');
     setSlots([]);
     api(`/public/availability?roomId=${id}&date=${date}`)
-      .then((data) => { if (!cancelled) setSlots(data); })
+      .then((data) => { if (!cancelled) {
+        setSlots(data);
+        setScheduleId(current => current && data.some(slot => String(slot.id) === String(current) && slot.available) ? current : '');
+      } })
       .catch((reason) => { if (!cancelled) setError(reason.message); });
     return () => { cancelled = true; };
   }, [id, date, online]);
@@ -155,7 +171,12 @@ export function RoomPage() {
 
   async function reserve(event) {
     event.preventDefault();
-    if (!online || !scheduleId || !identity) return;
+    if (!online || !scheduleId || !slots.some(slot => String(slot.id) === String(scheduleId) && slot.available)) return;
+    if (!identity) {
+      draft.current = { roomId: id, date, scheduleId, partySize, guests: guests.map(guest => ({ ...guest, treatmentIds: [...(guest.treatmentIds || [])] })) };
+      navigate('/acceso', { state: { resumeBooking: true } });
+      return;
+    }
     setBusy(true);
     setError('');
     setSuccess('');
@@ -185,11 +206,11 @@ export function RoomPage() {
     {!online && <div className="myspa-offline-note" role="status">
       Vista informativa sin conexión. No se muestran horarios ni se pueden hacer reservaciones.
     </div>}
-    <Alert>{error}</Alert>
+    {!bookingOpen && <Alert>{error}</Alert>}
     {loading && <Spinner />}
     {!loading && !room && <Empty title="No tenemos guardada esta sala"
       description="Abre Experiencias con internet para cargar los detalles antes de desconectarte." />}
-    {room && <div className="room-detail-grid">
+    {room && <div className="room-detail-grid room-detail-solo">
       <div>
         <div className="room-detail-art"><RoomArtwork room={room} online={online} large /></div>
         <div className="room-detail-copy">
@@ -201,6 +222,7 @@ export function RoomPage() {
             <span><ShieldCheck size={18} /> Espacio privado · hasta {room.capacity || 1}
               {(room.capacity || 1) === 1 ? ' persona' : ' personas'}</span>
           </div>
+          <div className="room-reserve-action"><button className="button button-primary" type="button" disabled={!online || ['ADMIN','EMPLEADO'].includes(identity?.user?.role)} onClick={() => setBookingOpen(true)}><CalendarDays size={20}/> Reservar experiencia <ArrowUpRight size={18}/></button>{['ADMIN','EMPLEADO'].includes(identity?.user?.role) && <p>Reserva en nombre de un cliente desde el panel del personal.</p>}</div>
           <h3>Ubicación de la sucursal</h3>
           <p>{room.branch.address || 'Consulta la ubicación en el mapa.'}</p>
           {room.branch.municipality && <p>{[room.branch.municipality, room.branch.stateName,
@@ -215,28 +237,26 @@ export function RoomPage() {
           </div>}
         </div>
       </div>
-      <aside className="booking-panel">
-        <div className="booking-brand"><Brand compact symbolOnly /></div>
-        <span className="eyebrow">TU MOMENTO ES AHORA</span>
-        <h2>Reserva tu espacio</h2>
+      {bookingOpen && <Modal wide title="Reserva tu espacio" subtitle={`${room.name} · ${room.branch.name}`} onClose={() => { if (!busy) setBookingOpen(false); }}>
+        <div className="room-booking-modal">
         {!online ? <div className="myspa-offline-note">
           Conéctate para consultar horarios, indicar asistentes y confirmar la reservación.
         </div> : ['ADMIN', 'EMPLEADO'].includes(identity?.user?.role) ? <p>
           Utiliza el panel del personal para reservar en nombre de un cliente.
         </p> : <>
           <p>Selecciona un horario disponible. Una reserva ocupa la sala completa incluso cuando es para dos personas.</p>
-          <form onSubmit={reserve} className="form-stack">
+          <form onSubmit={reserve} className="form-stack"><Alert>{error}</Alert>
             <Field label="Personas">
               <select value={partySize} onChange={(event) => changeSize(event.target.value)}>
                 <option value={1}>1 persona</option>
                 {(room.capacity || 1) >= 2 && <option value={2}>2 personas · experiencia en pareja</option>}
               </select>
             </Field>
-            {identity && <BookingGuests guests={guests} onChange={setGuests}
-              partySize={partySize} treatments={treatments} />}
+            <BookingGuests guests={guests} onChange={setGuests}
+              partySize={partySize} treatments={treatments} requireName={Boolean(identity)} />
             <Field label="Fecha de la visita">
               <input type="date" min={today} required value={date}
-                onChange={(event) => setDate(event.target.value)} />
+                onChange={(event) => { setDate(event.target.value); setScheduleId(''); setSlots([]); }} />
             </Field>
             <Field label="Horario disponible">
               <select required disabled={!date} value={scheduleId}
@@ -247,9 +267,11 @@ export function RoomPage() {
               </select>
             </Field>
             {success && <Alert type="success">{success}</Alert>}
-            {!identity ? <Link className="button button-primary button-center" to="/acceso">
-              Inicia sesión para reservar <ArrowUpRight size={18} />
-            </Link> : <PrimaryButton busy={busy} type="submit" disabled={!scheduleId}>
+            {restored && !success && <p className="field-hint" role="status">Recuperamos tu reservación. Revisa que el horario siga disponible.</p>}
+            {!identity ? <button type="button" className="button button-primary button-center" onClick={() => {
+              draft.current = { roomId: id, date, scheduleId, partySize, guests: guests.map(guest => ({ ...guest, treatmentIds: [...(guest.treatmentIds || [])] })) };
+              navigate('/acceso', { state: { resumeBooking: true } });
+            }}>Inicia sesión para reservar <ArrowUpRight size={18} /></button> : <PrimaryButton busy={busy} type="submit" disabled={!slots.some(slot => String(slot.id) === String(scheduleId) && slot.available)}>
               <CalendarDays size={17} /> Confirmar reservación
             </PrimaryButton>}
           </form>
@@ -257,7 +279,7 @@ export function RoomPage() {
         <div className="booking-help"><Clock3 size={18} />
           <span>Los tratamientos son preferencias, no cobros. El servicio real y los consumos se registran después.</span>
         </div>
-      </aside>
+      </div></Modal>}
     </div>}
   </div>;
 }
